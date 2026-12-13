@@ -3,7 +3,10 @@ package com.shivam.ibpsmcq
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -24,6 +27,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlin.concurrent.thread
 
 // IBPS CA MCQ: the whole app is one offline page (assets/index.html) shown in a WebView.
@@ -40,6 +44,9 @@ class MainActivity : Activity() {
     private var installerLaunched = false
     private var permDialog: AlertDialog? = null
     private var promptDialog: AlertDialog? = null
+    private var pendingTag = ""
+    private var installTries = 0
+    private val prefs by lazy { getSharedPreferences("updates", Context.MODE_PRIVATE) }
 
     /** Lets the page (Home → "Check for updates") talk to the app. */
     inner class Bridge {
@@ -156,7 +163,8 @@ class MainActivity : Activity() {
         val apk = pendingApk
         if (apk != null && apk.exists() && installerLaunched) {
             installerLaunched = false
-            showInstallPrompt(apk)
+            installTries++
+            if (installTries >= 2) showKeyProblem(pendingTag, false) else showInstallPrompt(apk)
         } else if (apk != null && apk.exists()) {
             installApk(apk)
         } else if (!updateBusy && System.currentTimeMillis() - lastUpdateCheck > 30 * 60 * 1000) {
@@ -209,7 +217,9 @@ class MainActivity : Activity() {
             val newer = buildOf(tag) > buildOf(myVersion())
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
-                if (newer && apkUrl.isNotEmpty()) {
+                if (newer && apkUrl.isNotEmpty() && !manual && prefs.getString("skipTag", "") == tag) {
+                    // this version can't install over the app on this phone; only "Check for updates" shows it again
+                } else if (newer && apkUrl.isNotEmpty()) {
                     if (updateBusy) return@runOnUiThread
                     updateBusy = true
                     AlertDialog.Builder(this)
@@ -289,7 +299,17 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     dlg.dismiss()
                     pendingApk = out
-                    installApk(out)
+                    pendingTag = tag
+                    installTries = 0
+                    when (checkApk(out)) {
+                        "older" -> {
+                            pendingApk = null; updateBusy = false
+                            prefs.edit().putString("skipTag", tag).apply()
+                            toast("You already have the latest version (${myVersion()})")
+                        }
+                        "key" -> showKeyProblem(tag, true)
+                        else -> installApk(out)
+                    }
                 }
             } catch (e: Exception) {
                 runOnUiThread {
@@ -349,6 +369,62 @@ class MainActivity : Activity() {
             .setCancelable(false)
             .setPositiveButton("Install") { _, _ -> installApk(f) }
             .setNegativeButton("Later") { _, _ -> pendingApk = null; updateBusy = false }
+            .show()
+    }
+
+    // ---------- why an update may not install ----------
+
+    @Suppress("DEPRECATION")
+    private fun certsOf(info: PackageInfo?): Set<String> {
+        if (info == null) return emptySet()
+        val sigs = if (Build.VERSION.SDK_INT >= 28) {
+            val si = info.signingInfo ?: return emptySet()
+            if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory
+        } else info.signatures
+        val md = MessageDigest.getInstance("SHA-256")
+        return sigs?.map { sig -> md.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) } }?.toSet() ?: emptySet()
+    }
+
+    /** "older": the download is not newer than this app. "key": signed with a different key. "ok" or "unknown": try to install. */
+    @Suppress("DEPRECATION")
+    private fun checkApk(f: File): String = try {
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val arch = packageManager.getPackageArchiveInfo(f.path, flags)
+        if (arch == null) "unknown" else {
+            arch.applicationInfo?.sourceDir = f.path
+            arch.applicationInfo?.publicSourceDir = f.path
+            val mine = packageManager.getPackageInfo(packageName, flags)
+            val newCode = if (Build.VERSION.SDK_INT >= 28) arch.longVersionCode else arch.versionCode.toLong()
+            val myCode = if (Build.VERSION.SDK_INT >= 28) mine.longVersionCode else mine.versionCode.toLong()
+            val a = certsOf(arch)
+            val b = certsOf(mine)
+            when {
+                newCode <= myCode -> "older"
+                a.isNotEmpty() && b.isNotEmpty() && a.intersect(b).isEmpty() -> "key"
+                else -> "ok"
+            }
+        }
+    } catch (e: Exception) {
+        "unknown"
+    }
+
+    /** The update is signed with a different key than this app, so Android refuses it. One manual reinstall fixes it for good. */
+    private fun showKeyProblem(tag: String, sure: Boolean) {
+        promptDialog?.dismiss()
+        pendingApk = null
+        updateBusy = false
+        if (tag.isNotEmpty()) prefs.edit().putString("skipTag", tag).apply()
+        promptDialog = AlertDialog.Builder(this)
+            .setTitle(if (sure) "Update can't install over this app" else "Update not installed")
+            .setMessage(
+                (if (sure) "This version is signed with a different key from the app on your phone, so Android refuses to update it.\n\n"
+                 else "The update didn't install. If Android said \"App not installed\" or \"conflicts with an existing package\", the new version is signed with a different key.\n\n") +
+                "Fix it once:\n1. Settings → Share backup (send it to yourself on WhatsApp).\n" +
+                "2. Uninstall IBPS CA MCQ.\n3. Install the latest IBPS-CA-MCQ.apk from GitHub Releases.\n" +
+                "4. Settings → paste the backup → Restore.\n\nAfter that, updates install normally."
+            )
+            .setPositiveButton("Open backup") { _, _ -> web.evaluateJavascript("location.hash='settings'", null) }
+            .setNegativeButton("Later", null)
             .show()
     }
 
