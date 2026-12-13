@@ -98,9 +98,16 @@ const fromDnum=n=>new Date(n*864e5).toISOString().slice(0,10);
 /* ---------- state (progress is keyed by question id, so adding a new month never loses anything) ---------- */
 function blank(){return{v:1,p:{},days:{},cfg:{exam:'2026-12-27',goal:300},flt:{months:[],topics:[],sets:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sess:null}}
 let S=blank();
-try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blank().cfg,r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{})}}catch(e){}
-let saveT=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+(function(){
+  let a=null,b=null;
+  try{a=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  try{if(window.Android&&Android.loadState){const t=Android.loadState();if(t)b=JSON.parse(t)}}catch(e){}
+  const r=(b&&b.p&&(!a||!a.p||(b.ts||0)>(a.ts||0)))?b:a;     // newest copy wins (page storage or the app's own file)
+  if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blank().cfg,r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{})}
+})();
+function save(){S.ts=Date.now();const j=JSON.stringify(S);
+  try{localStorage.setItem(KEY,j)}catch(e){}
+  try{if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
 /* ---------- scheduling & recording ---------- */
@@ -153,6 +160,10 @@ function finalSet(){
   return [...ids];
 }
 const daysLeft=()=>dnum(S.cfg.exam)-dnum();
+function canResume(){const s=S.sess;return !!(s&&s.ids&&s.ids.length&&s.i<s.ids.length)}
+function resumeCard(){
+  if(!canResume())return '';const s=S.sess,done=Object.keys(s.res||{}).length;
+  return `<div class="card" style="border:2px solid var(--or)"><div class="row" style="align-items:center"><div><b>▶ Resume: ${esc(s.title)}</b><div class="mu sm">You are on question ${s.i+1} of ${s.ids.length} · ${done} answered</div></div><button class="btn or small" data-a="resume" style="flex:0 0 100px">Resume</button></div></div>`}
 
 /* ---------- router ---------- */
 const TITLES={home:'IBPS Clerk Mains · CA MCQ',practice:'Practice',q:'Practice',revise:'Revision',search:'Search',stats:'Stats',settings:'Settings'};
@@ -186,7 +197,7 @@ function home(){
   const R=40,C=2*Math.PI*R,frac=Math.min(1,n/goal);
   const due=dueIds().length,tot=Q.length,att=Object.keys(S.p).filter(id=>BYID.has(id)).length;
   let h='';
-  if(S.sess&&S.sess.i<S.sess.ids.length&&Object.keys(S.sess.res).length<S.sess.ids.length)h+=`<div class="card"><div class="row" style="align-items:center"><div><b>${esc(S.sess.title)}</b><div class="mu sm">Question ${S.sess.i+1} of ${S.sess.ids.length}</div></div><button class="btn or small" data-a="resume" style="flex:0 0 110px">Resume</button></div></div>`;
+  h+=resumeCard();
   h+=`<div class="card">${exam}</div>`;
   h+=`<div class="card res"><div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="#e8ebf5" stroke-width="9"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${n>=goal?'#1a8f4c':'#F28C28'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div>${n}<small>/ ${goal}</small></div></div>
    <div style="flex:1"><b>Today</b><div class="mu sm">${dd.c} correct · ${dd.u} unsure · ${n-dd.c-dd.u} wrong</div><div class="mu sm">Accuracy ${pct(dd.c+dd.u,n)}% · 🔥 ${streak()} day streak</div></div></div>`;
@@ -209,7 +220,7 @@ function streak(){let s=0,d=dnum();if(!(S.days[fromDnum(d)]||{}).n)d--;while((S.
 function chip(kind,val,label,on){return `<button class="chip ${on?'on':''}" data-a="flt" data-k="${kind}" data-v="${val}">${label}</button>`}
 function practice(){
   const f=S.flt,n=pool(f).length;
-  let h=`<div class="card"><h3>Month</h3><div class="chips">${Object.keys(MON).map(m=>chip('months',m,MON[m].slice(0,3),f.months.includes(+m))).join('')}</div>
+  let h=resumeCard()+`<div class="card"><h3>Month</h3><div class="chips">${Object.keys(MON).map(m=>chip('months',m,MON[m].slice(0,3),f.months.includes(+m))).join('')}</div>
   <h3 style="margin-top:14px">Topic</h3><div class="chips">${TOP.map((t,i)=>chip('topics',i,t,f.topics.includes(i))).join('')}</div>
   <h3 style="margin-top:14px">Set</h3><div class="chips">${chip('sets',0,'Core (Jun–Nov)',f.sets.includes(0))}${chip('sets',1,'Filler (Feb–May)',f.sets.includes(1))}</div></div>`;
   h+=`<div class="card"><h3>Only show</h3><div class="chips">${chip('star','',' ★ Starred',f.star)}${chip('wrong','','✘ Wrong / unsure',f.wrong)}${chip('unseen','','New (unseen)',f.unseen)}${chip('hy','','High-yield (Nov)',f.hy)}</div>
@@ -234,15 +245,17 @@ function qview(){
   if(r){
     h+=r.r==='c'?`<div class="fb ok">✔ Correct</div>`:r.r==='u'?`<div class="fb un">❓ Correct, marked unsure. It will come back in revision.</div>`:`<div class="fb bad">✘ Wrong. Answer: ${L[q[7]]}. ${esc(q[6][q[7]])}</div>`;
     h+=`<div class="ex">${esc(q[8])}</div>`;
-    h+=`<div class="row">${r.r==='c'?'<button class="btn ghost small" data-a="unsure">❓ Unsure</button>':''}<button class="btn or" data-a="next" style="flex:2">${s.i+1>=s.ids.length?'Finish':'Next →'}</button></div>`;
-  }else h+=`<button class="btn ghost small" data-a="skip" style="margin-top:6px">Skip</button>`;
+    if(r.r==='c')h+=`<button class="btn ghost small" data-a="unsure" style="margin-bottom:8px">❓ Mark as unsure</button>`;
+    h+=`<div class="row"><button class="btn ghost ${s.i?'':'dis'}" data-a="prev">← Prev</button><button class="btn or" data-a="next" style="flex:2">${s.i+1>=s.ids.length?'Finish':'Next →'}</button></div>`;
+  }else h+=`<div class="row" style="margin-top:6px"><button class="btn ghost ${s.i?'':'dis'}" data-a="prev">← Prev</button><button class="btn ghost" data-a="skip">Skip →</button></div>`;
   return h;
 }
 function summary(){
   const s=S.sess,v=Object.values(s.res),c=v.filter(x=>x.r==='c').length,u=v.filter(x=>x.r==='u').length,w=v.filter(x=>x.r==='w').length;
   return `<div class="card" style="text-align:center"><div class="big">${c+u} / ${s.ids.length}</div><div class="mu">${c} correct · ${u} unsure · ${w} wrong · ${s.ids.length-v.length} skipped</div></div>
   ${w+u?`<div class="banner">${w+u} question${w+u>1?'s':''} added to revision (day 1 / 3 / 7).</div>`:''}
-  <div class="grid2"><button class="btn" data-a="again">Same scope again</button><button class="btn ghost" data-a="home">Home</button></div>`;
+  <div class="grid2"><button class="btn" data-a="again">Same scope again</button><button class="btn ghost" data-a="home">Home</button></div>
+  <button class="btn ghost small" data-a="prev" style="margin-top:8px">← Back to last question</button>`;
 }
 
 /* ---------- REVISION ---------- */
@@ -338,6 +351,7 @@ const A={
     const st=(r.snap?JSON.parse(r.snap).st:false);if(st)S.p[id].st=true;r.r='u';r.snap=null;save();render()},
   next(){S.sess.i++;save();render();$('#main').scrollTop=0},
   skip(){S.sess.i++;save();render()},
+  prev(){if(S.sess&&S.sess.i>0){S.sess.i=Math.min(S.sess.i,S.sess.ids.length)-1;save();render()}},
   again(){const f=S.flt;let ids=pool(f);ids=shuffle(ids);if(f.count)ids=ids.slice(0,f.count);startSession(ids.map(q=>q[0]),'practice','Practice')},
   home(){S.sess=null;save();go('home')},
   open(d){openDetail(d.id)},

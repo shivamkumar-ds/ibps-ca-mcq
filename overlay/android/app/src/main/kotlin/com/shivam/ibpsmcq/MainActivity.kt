@@ -51,6 +51,23 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun version(): String = myVersion()
 
+        /** Keeps a second copy of the progress in the app's own file, so it survives even if the page storage is lost. */
+        @JavascriptInterface
+        fun saveState(json: String) {
+            try {
+                val f = File(filesDir, "progress.json")
+                val t = File(filesDir, "progress.tmp")
+                t.writeText(json)
+                if (!t.renameTo(f)) { f.writeText(json); t.delete() }
+            } catch (e: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun loadState(): String = try {
+            val f = File(filesDir, "progress.json")
+            if (f.exists()) f.readText() else ""
+        } catch (e: Exception) { "" }
+
         /** Copies text (used for the progress backup) to the phone's clipboard. */
         @JavascriptInterface
         fun copyText(text: String) {
