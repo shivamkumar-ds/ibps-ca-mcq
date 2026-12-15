@@ -81,7 +81,10 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 <script>
 (function(){
 'use strict';
-const B=window.BANK, Q=B.q, MON=B.months, TOP=B.topics;
+const B=window.BANK, Q=B.q, MON=B.months, TOP=B.topics, SUB=B.subtopics||[];
+const monLabel=m=>+m===0?MON[m]:MON[m].slice(0,3);          // "Static GK" stays whole, months shortened
+const subOf=q=>(q[10]!=null&&q[10]>=0)?SUB[q[10]]:'';
+const SETNAME=['Core (Jun–Nov)','Filler (Feb–May)','Static GK'];
 const BYID=new Map(Q.map((r,i)=>[r[0],i]));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -96,7 +99,7 @@ const dnum=(s)=>{let y,m,d;if(!s){const t=new Date();y=t.getFullYear();m=t.getMo
 const fromDnum=n=>new Date(n*864e5).toISOString().slice(0,10);
 
 /* ---------- state (progress is keyed by question id, so adding a new month never loses anything) ---------- */
-function blank(){return{v:1,p:{},days:{},cfg:{exam:'2026-12-27',goal:300},flt:{months:[],topics:[],sets:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sess:null}}
+function blank(){return{v:1,p:{},days:{},cfg:{exam:'2026-12-27',goal:300},flt:{months:[],topics:[],sets:[],subs:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sess:null}}
 let S=blank();
 (function(){
   let a=null,b=null;
@@ -133,6 +136,7 @@ function pool(f){
     if(f.months.length&&!f.months.includes(q[1]))return false;
     if(f.topics.length&&!f.topics.includes(q[4]))return false;
     if(f.sets.length&&!f.sets.includes(q[2]))return false;
+    if(f.subs&&f.subs.length&&!f.subs.includes(q[10]))return false;
     if(f.star&&!(x&&x.st))return false;
     if(f.wrong&&!(x&&(x.l==='w'||x.l==='u'||x.rv)))return false;
     if(f.unseen&&x)return false;
@@ -209,20 +213,30 @@ function home(){
   return h;
 }
 function scopeText(){const f=S.flt,p=[];
-  p.push(f.months.length?f.months.map(m=>MON[m].slice(0,3)).join(', '):'All months');
+  p.push(f.months.length?f.months.map(monLabel).join(', '):'All months');
   p.push(f.topics.length?f.topics.map(t=>TOP[t]).join(', '):'all topics');
-  if(f.sets.length)p.push(f.sets.map(s=>s?'filler':'core').join('+'));
+  if(f.sets.length)p.push(f.sets.map(s=>['core','filler','static GK'][s]).join('+'));
+  if(f.subs&&f.subs.length)p.push(f.subs.map(i=>SUB[i]).join(', '));
   if(f.hy)p.push('high-yield');
   return p.join(' · ')+` <span class="mu">(${pool(Object.assign({},f,{wrong:false,star:false})).length} questions)</span>`}
 function streak(){let s=0,d=dnum();if(!(S.days[fromDnum(d)]||{}).n)d--;while((S.days[fromDnum(d)]||{}).n){s++;d--}return s}
 
 /* ---------- PRACTICE (filters) ---------- */
 function chip(kind,val,label,on){return `<button class="chip ${on?'on':''}" data-a="flt" data-k="${kind}" data-v="${val}">${label}</button>`}
+function subCard(f){
+  // subtopics present in the current month / topic / set choice, with how many questions each has
+  const base=pool(Object.assign({},f,{subs:[]})),cnt={};
+  base.forEach(q=>{if(q[10]!=null&&q[10]>=0)cnt[q[10]]=(cnt[q[10]]||0)+1});
+  const show=SUB.map((t,i)=>i).filter(i=>cnt[i]||f.subs.includes(i));
+  if(!show.length)return '';
+  return `<div class="card"><h3>Subtopic</h3><div class="chips">${show.map(i=>chip('subs',i,esc(SUB[i])+' <span style="opacity:.7">'+(cnt[i]||0)+'</span>',f.subs.includes(i))).join('')}</div></div>`;
+}
 function practice(){
   const f=S.flt,n=pool(f).length;
-  let h=resumeCard()+`<div class="card"><h3>Month</h3><div class="chips">${Object.keys(MON).map(m=>chip('months',m,MON[m].slice(0,3),f.months.includes(+m))).join('')}</div>
+  let h=resumeCard()+`<div class="card"><h3>Month</h3><div class="chips">${Object.keys(MON).map(m=>chip('months',m,monLabel(m),f.months.includes(+m))).join('')}</div>
   <h3 style="margin-top:14px">Topic</h3><div class="chips">${TOP.map((t,i)=>chip('topics',i,t,f.topics.includes(i))).join('')}</div>
-  <h3 style="margin-top:14px">Set</h3><div class="chips">${chip('sets',0,'Core (Jun–Nov)',f.sets.includes(0))}${chip('sets',1,'Filler (Feb–May)',f.sets.includes(1))}</div></div>`;
+  <h3 style="margin-top:14px">Set</h3><div class="chips">${SETNAME.map((t,i)=>chip('sets',i,t,f.sets.includes(i))).join('')}</div></div>`;
+  h+=subCard(f);
   h+=`<div class="card"><h3>Only show</h3><div class="chips">${chip('star','',' ★ Starred',f.star)}${chip('wrong','','✘ Wrong / unsure',f.wrong)}${chip('unseen','','New (unseen)',f.unseen)}${chip('hy','','High-yield (Nov)',f.hy)}</div>
   <div class="row"><div><label>Order</label><select id="ord"><option value="shuffle" ${f.order==='shuffle'?'selected':''}>Shuffled</option><option value="seq" ${f.order==='seq'?'selected':''}>Month / Q no.</option></select></div>
   <div><label>How many</label><select id="cnt">${[10,15,25,50,100,0].map(c=>`<option value="${c}" ${f.count===c?'selected':''}>${c||'All'}</option>`).join('')}</select></div></div></div>`;
@@ -238,7 +252,7 @@ function qview(){
   const s=S.sess;if(!s){location.hash='home';return ''}
   if(s.i>=s.ids.length)return summary();
   const id=s.ids[s.i],q=Q[BYID.get(id)],r=s.res[id],x=S.p[id]||{};
-  let h=`<div class="row" style="align-items:center;margin-bottom:4px"><div class="tag">${s.i+1} / ${s.ids.length} · ${MON[q[1]]} · ${TOP[q[4]]}${q[9]?' · ⚡HY':''}</div><div style="flex:0 0 auto"><button class="star ${x.st?'on':''}" data-a="star">★</button></div></div>
+  let h=`<div class="row" style="align-items:center;margin-bottom:4px"><div class="tag">${s.i+1} / ${s.ids.length} · ${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''}${q[9]?' · ⚡HY':''}</div><div style="flex:0 0 auto"><button class="star ${x.st?'on':''}" data-a="star">★</button></div></div>
   <div class="bar" style="margin-bottom:8px"><i style="width:${pct(s.i+(r?1:0),s.ids.length)}%"></i></div>
   <div class="qtxt">${esc(q[5])}</div>`;
   h+=q[6].map((o,i)=>{let c='opt';if(r){c+=' lock';if(i===q[7])c+=' ok';else if(i===r.p)c+=' bad'}return `<button class="${c}" data-a="pick" data-i="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`}).join('');
@@ -281,12 +295,12 @@ function bindSearch(){
     if(v.length<3){out.innerHTML='Type at least 3 letters.';return}
     const words=v.split(/\s+/);const hits=[];
     for(const q of Q){const hay=(q[5]+' '+q[6].join(' ')+' '+q[8]).toLowerCase();if(words.every(w=>hay.includes(w))){hits.push(q);if(hits.length>=60)break}}
-    out.innerHTML=hits.length?hits.map(q=>`<div class="card" data-a="open" data-id="${q[0]}" style="margin:10px 0 0;cursor:pointer"><div class="tag">${MON[q[1]]} · ${TOP[q[4]]} · Q${q[3]}</div><div>${esc(q[5])}</div></div>`).join('')+(hits.length>=60?'<div class="mu sm" style="margin-top:8px">Showing the first 60. Refine your search.</div>':''):'No match.';
+    out.innerHTML=hits.length?hits.map(q=>`<div class="card" data-a="open" data-id="${q[0]}" style="margin:10px 0 0;cursor:pointer"><div class="tag">${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''} · Q${q[3]}</div><div>${esc(q[5])}</div></div>`).join('')+(hits.length>=60?'<div class="mu sm" style="margin-top:8px">Showing the first 60. Refine your search.</div>':''):'No match.';
   },200)});
 }
 function openDetail(id){
   const q=Q[BYID.get(id)],x=S.p[id]||{};
-  modal(`<div class="tag">${MON[q[1]]} · ${TOP[q[4]]} · Q${q[3]}</div><div class="qtxt" style="font-size:16px">${esc(q[5])}</div>`+q[6].map((o,i)=>`<div class="opt lock ${i===q[7]?'ok':''}" style="font-size:14.5px;padding:8px"><b>${L[i]}</b><span>${esc(o)}</span></div>`).join('')+`<div class="ex">${esc(q[8])}</div>`,
+  modal(`<div class="tag">${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''} · Q${q[3]}</div><div class="qtxt" style="font-size:16px">${esc(q[5])}</div>`+q[6].map((o,i)=>`<div class="opt lock ${i===q[7]?'ok':''}" style="font-size:14.5px;padding:8px"><b>${L[i]}</b><span>${esc(o)}</span></div>`).join('')+`<div class="ex">${esc(q[8])}</div>`,
    [{t:x.st?'★ Starred':'☆ Star',f:()=>{const r=S.p[id]||(S.p[id]={a:0,c:0});r.st=!r.st;save();toast(r.st?'Starred':'Star removed')}},{t:'Close',cls:'or'}]);
 }
 
