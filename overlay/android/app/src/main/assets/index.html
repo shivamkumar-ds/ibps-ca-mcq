@@ -452,7 +452,33 @@ document.addEventListener('input',e=>{
   if(e.target.id==='cfgExam'&&e.target.value){S.cfg.exam=e.target.value;save()}
   if(e.target.id==='cfgGoal'){const v=parseInt(e.target.value);if(v>0){S.cfg.goal=v;save()}}
 });
-function backupText(){return JSON.stringify({app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:S.sessions,cur:S.cur}})}
+/* Backup = progress + resume points, gzip-compressed and written as text ("IBPSZ1:...").
+   Compressed it is about 8x shorter, so it fits in one WhatsApp message and pastes reliably. */
+function backupObj(){
+  const ses={};Object.keys(S.sessions).forEach(k=>{const s=S.sessions[k],res={};Object.keys(s.res||{}).forEach(id=>{res[id]={p:s.res[id].p,r:s.res[id].r}});ses[k]=Object.assign({},s,{res})});
+  return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,cur:S.cur}};
+}
+const ZTAG='IBPSZ1:';
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+async function backupText(){
+  const json=JSON.stringify(backupObj());
+  if(!window.CompressionStream)return json;
+  try{const buf=await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();return ZTAG+b64(new Uint8Array(buf))}
+  catch(e){return json}
+}
+async function readBackup(t){
+  t=t.trim();
+  const i=t.indexOf(ZTAG);
+  if(i>=0){
+    if(!window.DecompressionStream)throw new Error('old');
+    const raw=t.slice(i+ZTAG.length).replace(/[^A-Za-z0-9+/=]/g,'');
+    let bin;try{bin=atob(raw)}catch(e){throw new Error('cut')}
+    const u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+    try{return JSON.parse(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}catch(e){throw new Error('cut')}
+  }
+  const j=t.indexOf('{');if(j<0)throw new Error('none');
+  try{return JSON.parse(t.slice(j))}catch(e){throw new Error('cut')}
+}
 function copyText(t){if(window.Android&&Android.copyText){Android.copyText(t);return true}
   try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
 
@@ -490,7 +516,9 @@ const A={
   rstar(d,el){const x=S.p[d.id]||(S.p[d.id]={a:0,c:0});x.st=!x.st;save();el.classList.toggle('on',x.st);toast(x.st?'Starred':'Star removed')},
   pick(d){answer(+d.i)},
   star(){const s=cur(),id=s.ids[s.i],x=S.p[id]||(S.p[id]={a:0,c:0});x.st=!x.st;save();render()},
-  unsure(){const s=cur(),id=s.ids[s.i],r=s.res[id];if(!r||r.r!=='c')return;undo(id,r.snap,'c');record(id,'u',s.mode);
+  unsure(){const s=cur(),id=s.ids[s.i],r=s.res[id];if(!r||r.r!=='c')return;
+    if(r.snap===undefined){const x=S.p[id];if(x){x.c=Math.max(0,x.c-1);x.l='u';x.rv={d0:dnum(),k:0};delete x.m}r.r='u';save();render();return}  // answer from a restored backup
+    undo(id,r.snap,'c');record(id,'u',s.mode);
     const st=(r.snap?JSON.parse(r.snap).st:false);if(st)S.p[id].st=true;r.r='u';r.snap=null;save();render()},
   next(){const s=cur();if(s)moveTo(s.i+1)},
   skip(){const s=cur();if(s)moveTo(s.i+1)},
@@ -505,10 +533,12 @@ const A={
   open(d){openDetail(d.id)},
   weak(d){S.flt=Object.assign(blank().flt,{topics:[+d.t]});save();go('practice')},
   cfg(d){const c=S.cfg;if(d.k==='auto')c.auto=d.v==='1';else c[d.k]=d.v;save();applyLook();render()},
-  bcopy(){toast(copyText(backupText())?'Backup copied. Paste it somewhere safe.':'Could not copy')},
-  bshare(){if(window.Android&&Android.shareText)Android.shareText(backupText());else toast(copyText(backupText())?'Backup copied':'Share not available')},
-  restore(){const t=($('#rtxt').value||'').trim();let o;
-    try{o=JSON.parse(t)}catch(e){toast('That is not a valid backup');return}
+  async bcopy(){const t=await backupText();toast(copyText(t)?'Backup copied ('+t.length.toLocaleString('en-IN')+' characters). Paste it somewhere safe.':'Could not copy')},
+  async bshare(){const t=await backupText();if(window.Android&&Android.shareText)Android.shareText(t);else toast(copyText(t)?'Backup copied':'Share not available')},
+  async restore(){const t=($('#rtxt').value||'').trim();let o;
+    if(!t){toast('Paste the backup text into the box first');return}
+    try{o=await readBackup(t)}catch(e){
+      modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. WhatsApp and some keyboards cut very long text. Make a new backup with this version (it is much shorter) and copy the whole message again.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
     if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
     modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
       [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.cur=st.cur||null;
