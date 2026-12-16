@@ -8,59 +8,80 @@
 <style>
 :root{
   --hdr:#1B2A6B;--pri:#1B2A6B;--pribtn:#1B2A6B;--or:#F28C28;--ontx:#1B2A6B;
-  --bg:#F4F6FB;--card:#fff;--tx:#1d2433;--mu:#5b6478;--bd:#e1e5ef;--soft:#eef1fb;--track:#e8ebf5;
-  --ok:#17733f;--okbg:#e3f4ea;--bad:#b3261e;--badbg:#fdeceb;--un:#8a5a00;--unbg:#fff5dd;--banner:#FFF4E5;--star:#b9c0cf;--shadow:rgba(10,15,40,.55)
+  --bg:#F3F5FA;--card:#fff;--tx:#1b2130;--mu:#5b6478;--bd:#e3e7f0;--soft:#e8edfb;--track:#e6e9f2;
+  --ok:#17733f;--okbg:#e3f4ea;--bad:#b3261e;--badbg:#fdeceb;--un:#8a5a00;--unbg:#fff5dd;--banner:#FFF4E5;--star:#b9c0cf;
+  --shadow:rgba(10,15,40,.5);--elev:0 1px 2px rgba(20,30,70,.06),0 1px 1px rgba(20,30,70,.04);--nav:#fff;--pill:#dfe6fb
 }
 html.dark{color-scheme:dark;
   --hdr:#151b2e;--pri:#a9bdff;--pribtn:#3d52ad;--or:#F5A04A;--ontx:#141414;
-  --bg:#0e121c;--card:#1a2030;--tx:#e8ebf3;--mu:#aab3c7;--bd:#2e3850;--soft:#26314d;--track:#2e3850;
-  --ok:#6fdc9b;--okbg:#143322;--bad:#ff9a8f;--badbg:#3d1c1a;--un:#f4c867;--unbg:#3a2f14;--banner:#33270f;--star:#5d6782;--shadow:rgba(0,0,0,.7)
+  --bg:#0e121c;--card:#1a2030;--tx:#e8ebf3;--mu:#aab3c7;--bd:#2a3349;--soft:#26314d;--track:#2e3850;
+  --ok:#6fdc9b;--okbg:#143322;--bad:#ff9a8f;--badbg:#3d1c1a;--un:#f4c867;--unbg:#3a2f14;--banner:#33270f;--star:#5d6782;
+  --shadow:rgba(0,0,0,.65);--elev:none;--nav:#1a2030;--pill:#2f3d66
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
-body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.45;overflow:hidden}
-#app{display:flex;flex-direction:column;height:100%}
-header{background:var(--hdr);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;border-bottom:4px solid var(--or)}
-header h1{flex:1;font-size:17px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hb{background:rgba(255,255,255,.15);border:0;color:#fff;font-size:19px;border-radius:10px;min-width:40px;height:38px}
-#main{flex:1;overflow-y:auto;padding:12px 12px 20px;-webkit-overflow-scrolling:touch;zoom:var(--z,1)}
-nav{display:flex;background:var(--card);border-top:1px solid var(--bd)}
-nav button{flex:1;border:0;background:none;padding:8px 2px 7px;font-size:11px;color:var(--mu);font-weight:600}
-nav button i{display:block;font-style:normal;font-size:20px;line-height:1.1}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{font-family:Roboto,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.45;overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:antialiased}
+input,textarea{-webkit-user-select:text;user-select:text}
+::-webkit-scrollbar{width:0;height:0}
+svg.i{width:1.15em;height:1.15em;vertical-align:-.2em;flex:0 0 auto}
+#app{display:flex;flex-direction:column;height:100%;max-width:760px;margin:0 auto;background:var(--bg)}
+header{background:var(--hdr);color:#fff;height:56px;padding:0 6px 0 8px;display:flex;align-items:center;gap:4px;border-bottom:3px solid var(--or);flex:0 0 auto}
+header h1{flex:1;font-size:19px;margin:0 6px;font-weight:600;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{background:transparent;border:0;color:#fff;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.hb svg{width:24px;height:24px}
+.hb:active{background:rgba(255,255,255,.18)}
+#main{flex:1;overflow-y:auto;padding:14px 14px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;zoom:var(--z,1)}
+#main>*{animation:fadein .16s ease-out}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+nav{display:flex;background:var(--nav);border-top:1px solid var(--bd);height:68px;flex:0 0 auto;padding:6px 4px 4px}
+nav button{flex:1;border:0;background:none;padding:0;font-size:12px;color:var(--mu);font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:inherit}
+nav button i{display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:15px;transition:background .2s}
+nav button i svg.i{width:24px;height:24px}
 nav button.on{color:var(--pri)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
-.card h3{margin:0 0 8px;font-size:15px;color:var(--pri)}
+nav button.on i{background:var(--pill)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px 15px;margin-bottom:12px;box-shadow:var(--elev)}
+.card h3{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--pri);display:flex;align-items:center;gap:6px}
 .mu{color:var(--mu)}.sm{font-size:12.5px}
-.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;background:var(--pribtn);color:#fff;text-align:center;font-family:inherit}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:0;border-radius:14px;padding:12px 14px;font-size:15.5px;font-weight:600;letter-spacing:.1px;background:var(--pribtn);color:#fff;text-align:center;font-family:inherit;transition:transform .08s,filter .15s,opacity .15s}
+.btn:active{transform:scale(.98);filter:brightness(.92)}
 .btn.or{background:var(--or);color:var(--ontx)}
-.btn.ghost{background:var(--card);color:var(--pri);border:1px solid var(--pri)}
+.btn.ghost{background:var(--card);color:var(--pri);border:1.5px solid var(--pri)}
 .btn.dis{opacity:.4;pointer-events:none}
-.btn.small{padding:9px;font-size:14px}
-.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--pri);color:var(--pri);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:600;font-family:inherit}
-.chip.on{background:var(--pribtn);border-color:var(--pribtn);color:#fff}
+.btn.small{min-height:42px;padding:8px 12px;font-size:14px;border-radius:12px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--bd);color:var(--tx);background:var(--card);border-radius:10px;min-height:36px;padding:6px 13px;font-size:13.5px;font-weight:600;font-family:inherit;transition:background .15s}
+.chip:active{filter:brightness(.95)}
+.chip.on{background:var(--pill);border-color:var(--pri);color:var(--pri)}
+html.dark .chip.on{color:#fff}
 .big{font-size:30px;font-weight:800;color:var(--pri);line-height:1.1}
-.bar{height:10px;background:var(--track);border-radius:6px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--or)}
+.bar{height:8px;background:var(--track);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--or);border-radius:6px}
 .bar.g i{background:var(--ok)}
-.sbar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--track)}
+.sbar{display:flex;height:8px;border-radius:6px;overflow:hidden;background:var(--track)}
 .sbar i{display:block;height:100%}
-input[type=text],input[type=search],input[type=date],input[type=number],textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);font-family:inherit;color:var(--tx)}
+input[type=text],input[type=search],input[type=date],input[type=number],textarea,select{width:100%;min-height:48px;font-size:16px;padding:11px 13px;border:1px solid var(--bd);border-radius:12px;background:var(--card);font-family:inherit;color:var(--tx);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--pri);box-shadow:0 0 0 2px var(--soft)}
 textarea{min-height:90px}
-label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
-.qtxt{font-size:18px;font-weight:600;margin:6px 0 12px;line-height:1.4}
-.opt{display:flex;gap:10px;width:100%;text-align:left;border:1.5px solid var(--bd);background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;font-size:16px;color:var(--tx);align-items:flex-start;font-family:inherit}
-.opt b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--soft);color:var(--pri);text-align:center;line-height:26px;font-size:13px}
+label{display:block;font-size:12.5px;color:var(--mu);margin:12px 0 5px;font-weight:600}
+.qtxt{font-size:18px;font-weight:600;margin:8px 0 14px;line-height:1.42}
+.opt{display:flex;gap:12px;width:100%;min-height:54px;text-align:left;border:1.5px solid var(--bd);background:var(--card);border-radius:14px;padding:12px 13px;margin-bottom:10px;font-size:16px;color:var(--tx);align-items:center;font-family:inherit;transition:transform .08s,border-color .15s}
+.opt:active{transform:scale(.99);border-color:var(--pri)}
+.opt b{flex:0 0 30px;height:30px;border-radius:50%;background:var(--soft);color:var(--pri);text-align:center;line-height:30px;font-size:13.5px}
+.opt span{flex:1}
 .opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok b{background:var(--ok);color:var(--card)}
 .opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad b{background:var(--bad);color:var(--card)}
 .opt.lock{pointer-events:none}
-.fb{border-radius:12px;padding:10px 12px;margin:4px 0 10px;font-weight:700}
+.fb{display:flex;gap:8px;align-items:flex-start;border-radius:12px;padding:11px 13px;margin:4px 0 10px;font-weight:700}
+.fb svg{flex:0 0 auto;margin-top:2px}
 .fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}.fb.un{background:var(--unbg);color:var(--un)}
-.ex{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--or);border-radius:8px;padding:10px 12px;font-size:14.5px;margin-bottom:10px}
-.star{background:none;border:0;font-size:26px;color:var(--star);padding:0 6px;min-width:40px}.star.on{color:var(--or)}
-.res{display:flex;gap:10px;align-items:center}
+.ex{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--or);border-radius:10px;padding:11px 13px;font-size:14.5px;margin-bottom:12px}
+.star{background:none;border:0;color:var(--star);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0}
+.star svg{width:24px;height:24px}
+.star.on{color:var(--or)}.star.on svg{fill:currentColor}
+.res{display:flex;gap:12px;align-items:center}
 .ring{position:relative;width:96px;height:96px;flex:0 0 96px}
 .ring svg{transform:rotate(-90deg)}
 .ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;color:var(--pri);font-size:19px;line-height:1.1}
@@ -68,43 +89,50 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
 .item{border-bottom:1px solid var(--bd);padding:10px 0}.item:last-child{border:0}
 .bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:6px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mu)}
-.bars i{display:block;width:100%;background:var(--or);border-radius:4px 4px 0 0;min-height:2px}
-#modal{display:none;position:fixed;inset:0;background:var(--shadow);z-index:20;align-items:center;justify-content:center;padding:16px}
-#modal.on{display:flex}
-#modal .box{background:var(--card);color:var(--tx);border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:88%;overflow:auto}
-.banner{background:var(--banner);border-left:4px solid var(--or);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.bars i{display:block;width:100%;background:var(--or);border-radius:5px 5px 0 0;min-height:2px}
+#modal{display:none;position:fixed;inset:0;background:var(--shadow);z-index:20;align-items:flex-end;justify-content:center}
+#modal.on{display:flex;animation:fade .15s}
+#modal .box{background:var(--card);color:var(--tx);border-radius:22px 22px 0 0;padding:10px 18px 20px;width:100%;max-width:560px;max-height:88%;overflow:auto;animation:up .22s cubic-bezier(.2,.8,.2,1)}
+#modal .box:before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--bd);margin:2px auto 12px}
+@keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (min-width:640px){#modal{align-items:center;padding:20px}#modal .box{border-radius:20px}}
+.banner{background:var(--banner);border-left:4px solid var(--or);border-radius:10px;padding:11px 13px;margin-bottom:12px;font-size:14px}
 .tag{font-size:12px;color:var(--mu);font-weight:600}
-.qbar{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.jumpbtn{background:var(--soft);color:var(--pri);border:0;border-radius:99px;padding:5px 11px;font-weight:800;font-size:13px;font-family:inherit;white-space:nowrap}
-.jgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:10px}
-.jgrid button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:7px;font-size:12.5px;padding:7px 0;font-family:inherit}
+.qbar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.jumpbtn{display:flex;align-items:center;gap:2px;background:var(--soft);color:var(--pri);border:0;border-radius:99px;min-height:34px;padding:5px 10px 5px 13px;font-weight:800;font-size:13.5px;font-family:inherit;white-space:nowrap}
+.jumpbtn svg{width:16px;height:16px}
+.jgrid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;margin-top:10px;max-height:44vh;overflow-y:auto;padding:3px}
+.jgrid button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:9px;font-size:13px;min-height:38px;font-family:inherit}
 .jgrid button.c{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
 .jgrid button.w{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
 .jgrid button.u{background:var(--unbg);color:var(--un);border-color:var(--un)}
 .jgrid button.cur{outline:3px solid var(--or);outline-offset:1px;font-weight:800}
-.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:6px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.rd{padding:12px 0;border-bottom:1px solid var(--bd)}.rd:last-child{border:0}
-.rd .q{font-weight:600;margin:3px 0 6px}
-.rd .a{color:var(--ok);font-weight:700}
-.rd .e{color:var(--mu);font-size:14px;margin-top:4px}
-.sess{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}.sess:last-child{border:0}
+.rd{padding:13px 0;border-bottom:1px solid var(--bd)}.rd:last-child{border:0}
+.rd .q{font-weight:600;margin:3px 0 7px;line-height:1.42}
+.rd .a{color:var(--ok);font-weight:700;display:flex;gap:6px;align-items:flex-start}
+.rd .a svg{margin-top:3px}
+.rd .e{color:var(--mu);font-size:14px;margin-top:5px}
+.sess{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}.sess:last-child{border:0}
 .sess .t{flex:1;min-width:0}
-.x{background:none;border:0;color:var(--mu);font-size:20px;width:36px;height:36px}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;max-width:80%;text-align:center}
+.x{background:none;border:0;color:var(--mu);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.x svg{width:20px;height:20px}
+.toast{position:fixed;left:16px;right:16px;bottom:84px;margin:0 auto;max-width:520px;background:#2b3040;color:#fff;padding:13px 16px;border-radius:12px;font-size:14px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:up .2s}
 html.dark .toast{background:#e8ebf3;color:#111}
 </style>
 </head>
 <body>
 <div id="app">
-<header><button class="hb" id="back" aria-label="Back" style="display:none">←</button><h1 id="title">IBPS CA MCQ</h1><button class="hb" id="gear" aria-label="Settings">⚙</button></header>
+<header><button class="hb" id="back" aria-label="Back" style="display:none"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button><h1 id="title">IBPS CA MCQ</h1><button class="hb" id="gear" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button></header>
 <div id="main"></div>
 <nav id="tabs">
- <button data-r="home"><i>🏠</i>Home</button>
- <button data-r="practice"><i>📝</i>Practice</button>
- <button data-r="revise"><i>🔁</i>Revise</button>
- <button data-r="search"><i>🔎</i>Search</button>
- <button data-r="stats"><i>📊</i>Stats</button>
+ <button data-r="home"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></i>Home</button>
+ <button data-r="practice"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9z"/><path d="m9 13 2 2 4-4"/></svg></i>Practice</button>
+ <button data-r="revise"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg></i>Revise</button>
+ <button data-r="search"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></i>Search</button>
+ <button data-r="stats"><i><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M6 17v-5"/><path d="M11 17V6"/><path d="M16 17v-8"/><path d="M21 17v-3"/></svg></i>Stats</button>
 </nav>
 </div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -120,6 +148,8 @@ const BYID=new Map(Q.map((r,i)=>[r[0],i]));
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const L='ABCDE';
+const ICONS={"home": "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V21h5v-6h4v6h5V9.5\"/>", "practice": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 3h6v3H9z\"/><path d=\"m9 13 2 2 4-4\"/>", "repeat": "<path d=\"m17 2 4 4-4 4\"/><path d=\"M3 11V9a3 3 0 0 1 3-3h15\"/><path d=\"m7 22-4-4 4-4\"/><path d=\"M21 13v2a3 3 0 0 1-3 3H3\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.6-3.6\"/>", "stats": "<path d=\"M3 21h18\"/><path d=\"M6 17v-5\"/><path d=\"M11 17V6\"/><path d=\"M16 17v-8\"/><path d=\"M21 17v-3\"/>", "gear": "<path d=\"M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1\"/><circle cx=\"15\" cy=\"6\" r=\"2\"/><circle cx=\"9\" cy=\"12\" r=\"2\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/>", "back": "<path d=\"M19 12H5\"/><path d=\"m12 19-7-7 7-7\"/>", "bolt": "<path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/>", "book": "<path d=\"M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2z\"/><path d=\"M22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z\"/>", "upload": "<path d=\"M12 15V3\"/><path d=\"m7 8 5-5 5 5\"/><path d=\"M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4\"/>", "download": "<path d=\"M12 3v12\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4\"/>", "play": "<path d=\"M7 4v16l13-8z\" fill=\"currentColor\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5\"/><circle cx=\"12\" cy=\"17\" r=\".8\" fill=\"currentColor\"/>", "star": "<path d=\"m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z\"/>", "chev": "<path d=\"m6 9 6 6 6-6\"/>"};
+const ic=n=>'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';
 const KEY='ibps_ca_mcq_v1';
 const OFF=[1,3,7];                       // revision days after a miss
 const CHUNK=25;                          // "Revise 25"
@@ -155,6 +185,12 @@ function applyLook(){
   const dark=S.cfg.theme==='dark'||(S.cfg.theme==='system'&&mq&&mq.matches);
   document.documentElement.classList.toggle('dark',!!dark);
   document.documentElement.style.setProperty('--z',ZOOM[S.cfg.size]||1);
+  bars();
+}
+function bars(){   // status bar = header colour, navigation bar = bottom bar (or page) colour
+  if(!(window.Android&&Android.setBars))return;
+  const dark=document.documentElement.classList.contains('dark'),full=['q','read'].includes((location.hash||'').slice(1));
+  try{Android.setBars(dark?'#151b2e':'#1B2A6B',full?(dark?'#0e121c':'#F3F5FA'):(dark?'#1a2030':'#FFFFFF'),!dark)}catch(e){}
 }
 if(mq&&mq.addEventListener)mq.addEventListener('change',applyLook);
 applyLook();
@@ -232,8 +268,8 @@ const daysLeft=()=>dnum(S.cfg.exam)-dnum();
 function resumeList(){
   const list=Object.values(S.sessions).filter(unfinished).sort((a,b)=>(b.t||0)-(a.t||0));
   if(!list.length)return '';
-  return `<div class="card" style="border:2px solid var(--or)"><h3>▶ Continue where you left off</h3>${list.map(s=>{const done=Object.keys(s.res||{}).length;
-    return `<div class="sess"><div class="t"><b>${esc(s.title)}</b><div class="mu sm">Question ${s.i+1} of ${s.ids.length} · ${done} answered</div></div><button class="btn or small" style="width:auto;padding:9px 16px" data-a="resumek" data-k="${esc(s.key)}">Resume</button><button class="x" aria-label="Remove" data-a="dropk" data-k="${esc(s.key)}">✕</button></div>`}).join('')}</div>`;
+  return `<div class="card" style="border:2px solid var(--or)"><h3>${ic('play')} Continue where you left off</h3>${list.map(s=>{const done=Object.keys(s.res||{}).length;
+    return `<div class="sess"><div class="t"><b>${esc(s.title)}</b><div class="mu sm">Question ${s.i+1} of ${s.ids.length} · ${done} answered</div></div><button class="btn or small" style="width:auto;padding:9px 16px" data-a="resumek" data-k="${esc(s.key)}">Resume</button><button class="x" aria-label="Remove" data-a="dropk" data-k="${esc(s.key)}">${ic('x')}</button></div>`}).join('')}</div>`;
 }
 
 /* ---------- router ---------- */
@@ -248,7 +284,7 @@ function render(){
   $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===(r==='q'||r==='read'?'practice':r)));
   const full=r==='q'||r==='read';
   $('#back').style.display=(full||r==='settings')?'block':'none';
-  $('#tabs').style.display=full?'none':'flex';
+  $('#tabs').style.display=full?'none':'flex';bars();
   const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings})[r]();
   m.scrollTop=0;if(r==='search'){bindSearch()}
 }
@@ -271,17 +307,17 @@ function home(){
   h+=resumeList();
   h+=`<div class="card">${exam}</div>`;
   h+=`<div class="card res"><div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="var(--track)" stroke-width="9"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${n>=goal?'var(--ok)':'var(--or)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div>${n}<small>/ ${goal}</small></div></div>
-   <div style="flex:1"><b>Today</b><div class="mu sm">${dd.c} correct · ${dd.u} unsure · ${n-dd.c-dd.u} wrong</div><div class="mu sm">Accuracy ${pct(dd.c+dd.u,n)}% · 🔥 ${streak()} day streak</div></div></div>`;
+   <div style="flex:1"><b>Today</b><div class="mu sm">${dd.c} correct · ${dd.u} unsure · ${n-dd.c-dd.u} wrong</div><div class="mu sm">Accuracy ${pct(dd.c+dd.u,n)}% · ${streak()} day streak</div></div></div>`;
   if(dl>=0&&dl<=3){const fs=finalSet().length;h+=`<div class="banner"><b>Last ${dl+1} day${dl?'s':''}: final revision.</b> Only what matters: your wrong, unsure and starred questions plus unseen high-yield ones.<button class="btn or small" style="margin-top:8px" data-a="final">Start final set (${fs})</button></div>`}
-  h+=`<div class="grid2" style="margin-bottom:12px"><button class="btn" data-a="q10">⚡ Quick 10</button><button class="btn" data-a="q15">⚡ Quick 15</button></div>`;
+  h+=`<div class="grid2" style="margin-bottom:12px"><button class="btn" data-a="q10">${ic('bolt')} Quick 10</button><button class="btn" data-a="q15">${ic('bolt')} Quick 15</button></div>`;
   h+=reviseButtons(due);
   h+=`<div class="card" data-a="scope" style="cursor:pointer"><div class="tag">QUICK-PRACTICE SCOPE (tap to change)</div><div>${scopeText()}</div></div>`;
   h+=`<div class="card"><div class="row" style="align-items:center"><b>Bank progress</b><span class="mu sm" style="text-align:right">${att} / ${tot} seen</span></div><div class="bar" style="margin-top:8px"><i style="width:${pct(att,tot)}%"></i></div></div>`;
   return h;
 }
 function reviseButtons(due){
-  if(!due)return `<button class="btn ghost dis" style="margin-bottom:12px">🔁 Revision due: 0</button>`;
-  return `<div class="row" style="margin-bottom:12px">${due>CHUNK?`<button class="btn or" data-a="due" data-n="${CHUNK}">🔁 Revise ${CHUNK}</button>`:''}<button class="btn ${due>CHUNK?'ghost':'or'}" data-a="due" data-n="0">${due>CHUNK?'All '+due+' due':'🔁 Revision due: '+due}</button></div>`;
+  if(!due)return `<button class="btn ghost dis" style="margin-bottom:12px">${ic('repeat')} Revision due: 0</button>`;
+  return `<div class="row" style="margin-bottom:12px">${due>CHUNK?`<button class="btn or" data-a="due" data-n="${CHUNK}">${ic('repeat')} Revise ${CHUNK}</button>`:''}<button class="btn ${due>CHUNK?'ghost':'or'}" data-a="due" data-n="0">${due>CHUNK?'All '+due+' due':ic('repeat')+' Revision due: '+due}</button></div>`;
 }
 function scopeText(){return esc(scopeLabel(Object.assign({},S.flt,{wrong:false,star:false,unseen:false})))+` <span class="mu">(${pool(Object.assign({},S.flt,{wrong:false,star:false})).length} questions)</span>`}
 function streak(){let s=0,d=dnum();if(!(S.days[fromDnum(d)]||{}).n)d--;while((S.days[fromDnum(d)]||{}).n){s++;d--}return s}
@@ -302,12 +338,12 @@ function practice(){
   <h3 style="margin-top:14px">Topic</h3><div class="chips">${TOP.map((t,i)=>chip('topics',i,t,f.topics.includes(i))).join('')}</div>
   <h3 style="margin-top:14px">Set</h3><div class="chips">${SETNAME.map((t,i)=>chip('sets',i,t,f.sets.includes(i))).join('')}</div></div>`;
   h+=subCard(f);
-  h+=`<div class="card"><h3>Only show</h3><div class="chips">${chip('star','',' ★ Starred',f.star)}${chip('wrong','','✘ Wrong / unsure',f.wrong)}${chip('unseen','','New (unseen)',f.unseen)}${chip('hy','','High-yield (Nov)',f.hy)}</div>
+  h+=`<div class="card"><h3>Only show</h3><div class="chips">${chip('star','','Starred',f.star)}${chip('wrong','','Wrong / unsure',f.wrong)}${chip('unseen','','New (unseen)',f.unseen)}${chip('hy','','High-yield (Nov)',f.hy)}</div>
   <div class="row"><div><label for="ord">Order</label><select id="ord"><option value="shuffle" ${f.order==='shuffle'?'selected':''}>Shuffled</option><option value="seq" ${f.order==='seq'?'selected':''}>Month / Q no.</option></select></div>
   <div><label for="cnt">How many</label><select id="cnt">${[10,15,25,50,100,0].map(c=>`<option value="${c}" ${f.count===c?'selected':''}>${c||'All'}</option>`).join('')}</select></div></div></div>`;
   h+=`<div class="mu" style="text-align:center;margin-bottom:8px"><b style="font-size:18px;color:var(--pri)">${n.toLocaleString('en-IN')}</b> questions match</div>
   <button class="btn or ${n?'':'dis'}" data-a="start">Start practice</button>
-  <button class="btn ghost ${n?'':'dis'}" style="margin-top:8px" data-a="readflt">📖 Read these (answers shown)</button>
+  <button class="btn ghost ${n?'':'dis'}" style="margin-top:8px" data-a="readflt">${ic('book')} Read these (answers shown)</button>
   <button class="btn ghost small" style="margin-top:8px" data-a="fclear">Clear filters</button>`;
   return h;
 }
@@ -318,14 +354,14 @@ function qview(){
   const s=cur();if(!s){location.hash='home';return ''}
   if(s.i>=s.ids.length)return summary();
   const id=s.ids[s.i],q=Q[BYID.get(id)],r=s.res[id],x=S.p[id]||{};
-  let h=`<div class="qbar"><button class="jumpbtn" data-a="jumpgrid" aria-label="Jump to a question">${s.i+1} / ${s.ids.length} ▾</button><div class="tag" style="flex:1;min-width:0">${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''}${q[9]?' · ⚡HY':''}</div><button class="star ${x.st?'on':''}" data-a="star" aria-label="Star">★</button></div>
+  let h=`<div class="qbar"><button class="jumpbtn" data-a="jumpgrid" aria-label="Jump to a question">${s.i+1} / ${s.ids.length}${ic('chev')}</button><div class="tag" style="flex:1;min-width:0">${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''}${q[9]?' · High-yield':''}</div><button class="star ${x.st?'on':''}" data-a="star" aria-label="Star">${ic('star')}</button></div>
   <div class="bar" style="margin-bottom:8px"><i style="width:${pct(s.i+(r?1:0),s.ids.length)}%"></i></div>
   <div class="qtxt">${esc(q[5])}</div>`;
   h+=q[6].map((o,i)=>{let c='opt';if(r){c+=' lock';if(i===q[7])c+=' ok';else if(i===r.p)c+=' bad'}return `<button class="${c}" data-a="pick" data-i="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`}).join('');
   if(r){
-    h+=r.r==='c'?`<div class="fb ok">✔ Correct${autoPending?' · next question in a moment (tap to stay)':''}</div>`:r.r==='u'?`<div class="fb un">❓ Correct, marked unsure. It will come back in revision.</div>`:`<div class="fb bad">✘ Wrong. Answer: ${L[q[7]]}. ${esc(q[6][q[7]])}</div>`;
+    h+=r.r==='c'?`<div class="fb ok">${ic('check')}<span>Correct${autoPending?' · next question in a moment (tap to stay)':''}</span></div>`:r.r==='u'?`<div class="fb un">${ic('help')}<span>Correct, marked unsure. It will come back in revision.</span></div>`:`<div class="fb bad">${ic('x')}<span>Wrong. Answer: ${L[q[7]]}. ${esc(q[6][q[7]])}</span></div>`;
     h+=`<div class="ex">${esc(q[8])}</div>`;
-    if(r.r==='c')h+=`<button class="btn ghost small" data-a="unsure" style="margin-bottom:8px">❓ Mark as unsure</button>`;
+    if(r.r==='c')h+=`<button class="btn ghost small" data-a="unsure" style="margin-bottom:8px">${ic('help')} Mark as unsure</button>`;
     h+=`<div class="row"><button class="btn ghost ${s.i?'':'dis'}" data-a="prev">← Prev</button><button class="btn or" data-a="next" style="flex:2">${s.i+1>=s.ids.length?'Finish':'Next →'}</button></div>`;
   }else h+=`<div class="row" style="margin-top:6px"><button class="btn ghost ${s.i?'':'dis'}" data-a="prev">← Prev</button><button class="btn ghost" data-a="skip">Skip →</button></div>`;
   h+=`<div class="mu sm" style="text-align:center;margin-top:10px">Swipe left / right to move · tap ${s.i+1} / ${s.ids.length} to jump</div>`;
@@ -348,7 +384,7 @@ function jumpGrid(){
   <button class="btn or small" style="margin-top:8px" data-a="nextun">Next unanswered</button>
   <div class="legend"><span><i style="background:var(--ok)"></i>correct</span><span><i style="background:var(--bad)"></i>wrong</span><span><i style="background:var(--un)"></i>unsure</span><span><i style="background:var(--bd)"></i>not done</span></div>
   <div class="jgrid">${cells}</div>`,[{t:'Close'}]);
-  const el=$('.jgrid .cur');if(el)el.scrollIntoView({block:'center'});
+  const g=$('.jgrid'),el=$('.jgrid .cur');if(g&&el)g.scrollTop=el.offsetTop-g.clientHeight/2;
 }
 
 /* ---------- READ MODE ---------- */
@@ -367,8 +403,8 @@ function readView(){
   if(!ids.length)return '<div class="card mu">Nothing to read here.</div>';
   let h=`<div class="mu sm" style="margin-bottom:6px">${ids.length} questions · answer and explanation shown · reading does not change your progress</div><div class="card" style="padding:4px 14px">`;
   h+=show.map(id=>{const q=Q[BYID.get(id)],x=S.p[id]||{};
-    return `<div class="rd"><div class="qbar"><div class="tag" style="flex:1">${monLabel(q[1])} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''} · Q${q[3]}</div><button class="star ${x.st?'on':''}" data-a="rstar" data-id="${id}" aria-label="Star">★</button></div>
-    <div class="q">${esc(q[5])}</div><div class="a">✔ ${L[q[7]]}. ${esc(q[6][q[7]])}</div><div class="e">${esc(q[8])}</div></div>`}).join('');
+    return `<div class="rd"><div class="qbar"><div class="tag" style="flex:1">${monLabel(q[1])} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''} · Q${q[3]}</div><button class="star ${x.st?'on':''}" data-a="rstar" data-id="${id}" aria-label="Star">${ic('star')}</button></div>
+    <div class="q">${esc(q[5])}</div><div class="a">${ic('check')}<span>${L[q[7]]}. ${esc(q[6][q[7]])}</span></div><div class="e">${esc(q[8])}</div></div>`}).join('');
   h+='</div>';
   if(ids.length>show.length)h+=`<button class="btn ghost" data-a="readmore">Show 60 more (${ids.length-show.length} left)</button>`;
   return h;
@@ -383,7 +419,7 @@ function revise(){
   const fs=finalSet().length,dl=daysLeft();
   let h=`<div class="card"><h3>How revision works</h3><div class="mu sm">Every wrong or unsure question comes back <b>1, 3 and 7 days</b> after you missed it. Answer it right at each step and it is cleared. Miss it again and the schedule restarts.</div></div>`;
   h+=reviseButtons(due.length);
-  h+=`<div class="card"><h3>📖 Read quickly</h3><div class="mu sm">See question, answer and explanation together, no tapping. Good for a fast pass before practising.</div>
+  h+=`<div class="card"><h3>${ic('book')} Read quickly</h3><div class="mu sm">See question, answer and explanation together, no tapping. Good for a fast pass before practising.</div>
   <div class="row" style="margin-top:10px"><button class="btn ghost small ${due.length?'':'dis'}" data-a="readk" data-k="due">Due now (${due.length})</button><button class="btn ghost small ${weak?'':'dis'}" data-a="readk" data-k="wrong">Wrong / unsure (${weak})</button></div>
   <button class="btn ghost small ${star?'':'dis'}" style="margin-top:8px" data-a="readk" data-k="star">★ Starred (${star})</button></div>`;
   h+=`<div class="card"><h3>Your revision pile</h3><div class="grid2 sm"><div>Waiting for day 1: <b>${stage[0]}</b></div><div>Waiting for day 3: <b>${stage[1]}</b></div><div>Waiting for day 7: <b>${stage[2]}</b></div><div>Cleared: <b>${mast}</b></div></div>
@@ -422,7 +458,7 @@ function stats(){
   const last=[];for(let i=6;i>=0;i--){const k=fromDnum(dnum()-i);last.push([k.slice(8),(S.days[k]||{}).n||0])}
   const mx=Math.max(1,...last.map(x=>x[1]));
   let h=`<div class="grid2" style="margin-bottom:12px"><div class="card" style="margin:0"><div class="mu sm">Answers</div><div class="big">${a}</div></div><div class="card" style="margin:0"><div class="mu sm">Accuracy</div><div class="big">${pct(c,a)}%</div></div>
-  <div class="card" style="margin:0"><div class="mu sm">Streak</div><div class="big">${streak()}🔥</div></div><div class="card" style="margin:0"><div class="mu sm">Days practised</div><div class="big">${dk.length}</div></div></div>
+  <div class="card" style="margin:0"><div class="mu sm">Streak</div><div class="big">${streak()}<span class="mu" style="font-size:14px;font-weight:600"> days</span></div></div><div class="card" style="margin:0"><div class="mu sm">Days practised</div><div class="big">${dk.length}</div></div></div>
   <div class="card"><h3>Last 7 days</h3><div class="bars">${last.map(x=>`<div><span>${x[1]||''}</span><i style="height:${Math.round(x[1]/mx*62)}px"></i><span>${x[0]}</span></div>`).join('')}</div></div>`;
   h+=`<div class="card"><h3>Weak topics</h3>${weak.length?weak.slice(0,3).map(t=>`<div class="item"><div class="row" style="align-items:center"><div><b>${t.t}</b><div class="mu sm">${pct(t.c,t.a)}% accuracy · ${t.a} answers</div></div><button class="btn or small" style="flex:0 0 96px" data-a="weak" data-t="${t.i}">Practise</button></div></div>`).join(''):'<div class="mu sm">Answer at least 5 questions in a topic to see it here.</div>'}</div>`;
   h+=`<div class="card"><h3>Month progress</h3><div class="legend" style="margin:0 0 4px"><span><i style="background:var(--ok)"></i>right / cleared</span><span><i style="background:var(--bad)"></i>still weak</span><span><i style="background:var(--track)"></i>not seen</span></div>
@@ -442,9 +478,9 @@ function settings(){
   <label>After a correct answer</label><div class="chips">${opt('auto','1','Go to next by itself',c.auto)}${opt('auto','0','Stay until I tap Next',!c.auto)}</div></div>
   <div class="card"><h3>Exam &amp; goal</h3><label for="cfgExam">Exam date</label><input type="date" id="cfgExam" value="${c.exam}"><label for="cfgGoal">Daily goal (questions)</label><input type="number" id="cfgGoal" inputmode="numeric" value="${c.goal}"></div>
   <div class="card"><h3>Backup &amp; restore</h3><div class="mu sm">Your progress lives only on this phone. The backup has everything: answers, stars, revision and resume points.</div>
-  ${hasFile()?`<button class="btn" style="margin-top:10px" data-a="bfile">📤 Send backup file</button>
+  ${hasFile()?`<button class="btn" style="margin-top:10px" data-a="bfile">${ic('upload')} Send backup file</button>
   <div class="mu sm" style="margin-top:6px">Send it to yourself on Telegram, WhatsApp, Drive or email. On the other phone, save the file, then tap Restore from file.</div>
-  <button class="btn or" style="margin-top:10px" data-a="bpick">📥 Restore from file</button>
+  <button class="btn or" style="margin-top:10px" data-a="bpick">${ic('download')} Restore from file</button>
   <h3 style="margin-top:16px">Or as text</h3>`:''}
   <div class="grid2" style="margin-top:10px"><button class="btn small ${hasFile()?'ghost':''}" data-a="bcopy">Copy backup</button><button class="btn small ghost" data-a="bshare">Share as text</button></div>
   <label for="rtxt">Restore: paste a backup here</label><textarea id="rtxt" placeholder="Paste backup text…"></textarea><button class="btn small or" style="margin-top:8px" data-a="restore">Restore from text</button></div>
@@ -497,7 +533,8 @@ function answer(i){
   if(autoPending)autoT=setTimeout(()=>{autoPending=false;const c=cur();if(route()==='q'&&c===s&&s.i===idx&&s.res[id]&&s.res[id].r==='c')A.next()},1300);
 }
 function moveTo(k){const s=cur();if(!s)return;s.i=Math.max(0,Math.min(s.ids.length,k));s.t=Date.now();save();render()}
-async function restoreFrom(t){let o;
+async function restoreFrom(t){try{await restoreFrom2(t)}catch(e){modal('<b>Restore failed</b><div class="mu sm" style="margin-top:6px">'+esc(e&&e.message||e)+'</div>',[{t:'OK',cls:'or'}])}}
+async function restoreFrom2(t){let o;
     if(!t){toast('Paste the backup text into the box first');return}
     try{o=await readBackup(t)}catch(e){
       modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. Telegram splits text longer than 4,096 characters into several messages, and some keyboards cut long text. Use <b>Send backup file</b> instead: a file never gets cut.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
@@ -507,6 +544,8 @@ async function restoreFrom(t){let o;
         if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
         save();applyLook();toast('Restored');render()}}])}
 window.onBackupFile=t=>restoreFrom(String(t||'').trim());
+// the app hands over a picked backup file this way; also checked once the page has loaded
+window.takeBackupFile=()=>{try{if(window.Android&&Android.takePendingBackup){const t=Android.takePendingBackup();if(t)restoreFrom(String(t).trim())}}catch(e){toast('Could not open the backup: '+e.message)}};
 const A={
   resumek(d){openSession(d.k)},
   dropk(d){const s=S.sessions[d.k];if(!s)return;modal(`<b>Remove this resume point?</b><div class="mu sm" style="margin-top:6px">${esc(s.title)}: question ${s.i+1} of ${s.ids.length}. Your answers stay saved.</div>`,[{t:'Keep'},{t:'Remove',cls:'or',f:()=>{delete S.sessions[d.k];if(S.cur===d.k)S.cur=null;save();render()}}])},
@@ -557,7 +596,7 @@ const A={
   upd(){if(window.Android)Android.checkUpdate()}
 };
 document.addEventListener('click',e=>{
-  if(autoPending){clearTimeout(autoT);autoPending=false;const fb=$('.fb.ok');if(fb)fb.textContent='✔ Correct'}
+  if(autoPending){clearTimeout(autoT);autoPending=false;const sp=$('.fb.ok span');if(sp)sp.textContent='Correct'}
   const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a]){A[t.dataset.a](t.dataset,t);return}
   const n=e.target.closest('#tabs button');if(n){go(n.dataset.r)}
 });
@@ -575,6 +614,7 @@ $('#back').addEventListener('click',()=>{history.length>1?history.back():go('hom
 $('#gear').addEventListener('click',()=>go('settings'));
 
 render();
+setTimeout(()=>window.takeBackupFile(),300);
 })();
 </script>
 </body>

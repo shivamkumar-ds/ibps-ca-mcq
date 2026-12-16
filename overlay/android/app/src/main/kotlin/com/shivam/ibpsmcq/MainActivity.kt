@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.Gravity
+import android.view.View
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -36,6 +38,8 @@ class MainActivity : Activity() {
     }
 
     private lateinit var web: WebView
+    private lateinit var topBar: View
+    private lateinit var bottomBar: View
     private var updateBusy = false
     private var lastUpdateCheck = 0L
     private var pendingApk: File? = null
@@ -45,6 +49,7 @@ class MainActivity : Activity() {
     private var pendingTag = ""
     private var installTries = 0
     private val prefs by lazy { getSharedPreferences("updates", Context.MODE_PRIVATE) }
+    @Volatile private var pendingBackup = ""
 
     /** Lets the page (Home → "Check for updates") talk to the app. */
     inner class Bridge {
@@ -55,6 +60,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun version(): String = myVersion()
+
+        /** The page tells the app its header and bottom-bar colours (light / dark theme), so the phone's bars match. */
+        @JavascriptInterface
+        fun setBars(top: String, bottom: String, darkIcons: Boolean) {
+            runOnUiThread { applyBars(top, bottom, darkIcons) }
+        }
 
         /** Keeps a second copy of the progress in the app's own file, so it survives even if the page storage is lost. */
         @JavascriptInterface
@@ -121,15 +132,30 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun pickBackupFile() {
             runOnUiThread {
-                val i = Intent(Intent.ACTION_GET_CONTENT)
-                i.type = "*/*"
-                i.addCategory(Intent.CATEGORY_OPENABLE)
+                val open = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                open.type = "*/*"
+                open.addCategory(Intent.CATEGORY_OPENABLE)
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Choose the backup file"), PICK_BACKUP)
+                    startActivityForResult(open, PICK_BACKUP)
                 } catch (e: Exception) {
-                    toast("No file manager found")
+                    val get = Intent(Intent.ACTION_GET_CONTENT)
+                    get.type = "*/*"
+                    get.addCategory(Intent.CATEGORY_OPENABLE)
+                    try {
+                        startActivityForResult(get, PICK_BACKUP)
+                    } catch (e2: Exception) {
+                        toast("No file manager found")
+                    }
                 }
             }
+        }
+
+        /** The page asks for a picked backup file when it is ready (also after Android restarted the app). */
+        @JavascriptInterface
+        fun takePendingBackup(): String {
+            val t = pendingBackup
+            pendingBackup = ""
+            return t
         }
     }
 
@@ -138,7 +164,11 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != PICK_BACKUP) return
         val uri = data?.data
-        if (resultCode != Activity.RESULT_OK || uri == null) return
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            toast("No file chosen")
+            return
+        }
+        toast("Reading the backup file…")
         thread {
             val text = try {
                 contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
@@ -146,8 +176,13 @@ class MainActivity : Activity() {
                 ""
             }
             runOnUiThread {
-                if (text.isEmpty()) toast("Could not read that file")
-                else web.evaluateJavascript("window.onBackupFile && window.onBackupFile(" + JSONObject.quote(text) + ")", null)
+                if (text.isEmpty()) {
+                    toast("Could not read that file")
+                } else {
+                    // kept until the page takes it, so it is not lost if the page is still loading
+                    pendingBackup = text
+                    web.evaluateJavascript("window.takeBackupFile && window.takeBackupFile()", null)
+                }
             }
         }
     }
@@ -157,24 +192,36 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val root = FrameLayout(this)
-        root.setBackgroundColor(Color.parseColor("#1B2A6B"))
+        root.setBackgroundColor(Color.parseColor("#F3F5FA"))
 
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#F4F6FB"))
+        web.setBackgroundColor(Color.parseColor("#F3F5FA"))
+        web.overScrollMode = View.OVER_SCROLL_NEVER      // no stretch / glow at the ends, like a native app
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
         root.addView(web, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        setContentView(root)
 
-        // Android 15+ draws apps edge-to-edge: keep content clear of the status and navigation bars.
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            if (Build.VERSION.SDK_INT >= 30) {
-                val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                v.setPadding(i.left, i.top, i.right, i.bottom)
-            } else {
-                @Suppress("DEPRECATION")
-                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
-            }
+        // coloured strips behind the status bar and navigation bar (used when Android draws edge-to-edge)
+        topBar = View(this)
+        topBar.setBackgroundColor(Color.parseColor("#1B2A6B"))
+        root.addView(topBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 0, Gravity.TOP))
+        bottomBar = View(this)
+        bottomBar.setBackgroundColor(Color.WHITE)
+        root.addView(bottomBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM))
+        setContentView(root)
+        applyBars("#1B2A6B", "#FFFFFF", true)
+
+        // Android 15+ draws apps edge-to-edge: keep the page clear of the status and navigation bars.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val e = edges(insets)
+            val lp = web.layoutParams as FrameLayout.LayoutParams
+            lp.setMargins(e[0], e[1], e[2], e[3])
+            web.layoutParams = lp
+            topBar.layoutParams.height = e[1]
+            topBar.requestLayout()
+            bottomBar.layoutParams.height = e[3]
+            bottomBar.requestLayout()
             insets
         }
 
@@ -200,6 +247,38 @@ class MainActivity : Activity() {
         else web.loadUrl("file:///android_asset/index.html")
 
         checkUpdate(false)
+    }
+
+    /** left, top, right, bottom space taken by the status bar, navigation bar and camera cut-out */
+    @Suppress("DEPRECATION")
+    private fun edges(insets: WindowInsets): IntArray {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            return intArrayOf(i.left, i.top, i.right, i.bottom)
+        }
+        return intArrayOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+            insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+    }
+
+    /** Colours the phone's status bar and navigation bar to match the app. */
+    @Suppress("DEPRECATION")
+    private fun applyBars(top: String, bottom: String, darkIcons: Boolean) {
+        try {
+            val t = Color.parseColor(top)
+            val b = Color.parseColor(bottom)
+            topBar.setBackgroundColor(t)
+            bottomBar.setBackgroundColor(b)
+            window.statusBarColor = t
+            window.navigationBarColor = b
+            if (Build.VERSION.SDK_INT >= 26) {
+                var f = window.decorView.systemUiVisibility
+                f = f and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()          // header is dark: white status icons
+                f = if (darkIcons) f or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                    else f and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+                window.decorView.systemUiVisibility = f
+            }
+        } catch (e: Exception) {
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
