@@ -3,70 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>IBPS CA MCQ</title>
 <style>
-:root{--navy:#1B2A6B;--or:#F28C28;--bg:#F4F6FB;--card:#fff;--tx:#1d2433;--mu:#6b7488;--bd:#e1e5ef;--ok:#1a8f4c;--okbg:#e6f6ec;--bad:#c4372c;--badbg:#fdeceb;--un:#b7791f;--unbg:#fff5dd}
+:root{
+  --hdr:#1B2A6B;--pri:#1B2A6B;--pribtn:#1B2A6B;--or:#F28C28;--ontx:#1B2A6B;
+  --bg:#F4F6FB;--card:#fff;--tx:#1d2433;--mu:#5b6478;--bd:#e1e5ef;--soft:#eef1fb;--track:#e8ebf5;
+  --ok:#17733f;--okbg:#e3f4ea;--bad:#b3261e;--badbg:#fdeceb;--un:#8a5a00;--unbg:#fff5dd;--banner:#FFF4E5;--star:#b9c0cf;--shadow:rgba(10,15,40,.55)
+}
+html.dark{color-scheme:dark;
+  --hdr:#151b2e;--pri:#a9bdff;--pribtn:#3d52ad;--or:#F5A04A;--ontx:#141414;
+  --bg:#0e121c;--card:#1a2030;--tx:#e8ebf3;--mu:#aab3c7;--bd:#2e3850;--soft:#26314d;--track:#2e3850;
+  --ok:#6fdc9b;--okbg:#143322;--bad:#ff9a8f;--badbg:#3d1c1a;--un:#f4c867;--unbg:#3a2f14;--banner:#33270f;--star:#5d6782;--shadow:rgba(0,0,0,.7)
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.4;overflow:hidden}
+body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.45;overflow:hidden}
 #app{display:flex;flex-direction:column;height:100%}
-header{background:var(--navy);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;border-bottom:4px solid var(--or)}
+header{background:var(--hdr);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;border-bottom:4px solid var(--or)}
 header h1{flex:1;font-size:17px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hb{background:rgba(255,255,255,.15);border:0;color:#fff;font-size:19px;border-radius:10px;width:38px;height:36px}
-#main{flex:1;overflow-y:auto;padding:12px 12px 20px;-webkit-overflow-scrolling:touch}
-nav{display:flex;background:#fff;border-top:1px solid var(--bd)}
+.hb{background:rgba(255,255,255,.15);border:0;color:#fff;font-size:19px;border-radius:10px;min-width:40px;height:38px}
+#main{flex:1;overflow-y:auto;padding:12px 12px 20px;-webkit-overflow-scrolling:touch;zoom:var(--z,1)}
+nav{display:flex;background:var(--card);border-top:1px solid var(--bd)}
 nav button{flex:1;border:0;background:none;padding:8px 2px 7px;font-size:11px;color:var(--mu);font-weight:600}
 nav button i{display:block;font-style:normal;font-size:20px;line-height:1.1}
-nav button.on{color:var(--navy)}
-nav button.on i{transform:scale(1.1)}
+nav button.on{color:var(--pri)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
-.card h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--pri)}
 .mu{color:var(--mu)}.sm{font-size:12.5px}
-.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;background:var(--navy);color:#fff;text-align:center}
-.btn.or{background:var(--or)}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--navy)}.btn.dis{opacity:.4;pointer-events:none}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;background:var(--pribtn);color:#fff;text-align:center;font-family:inherit}
+.btn.or{background:var(--or);color:var(--ontx)}
+.btn.ghost{background:var(--card);color:var(--pri);border:1px solid var(--pri)}
+.btn.dis{opacity:.4;pointer-events:none}
 .btn.small{padding:9px;font-size:14px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border:1px solid var(--navy);color:var(--navy);background:#fff;border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:600}
-.chip.on{background:var(--navy);color:#fff}
-.big{font-size:30px;font-weight:800;color:var(--navy);line-height:1.1}
-.pill{display:inline-block;background:#eef1fb;color:var(--navy);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;margin-right:4px}
-.bar{height:10px;background:#e8ebf5;border-radius:6px;overflow:hidden}
+.chip{border:1px solid var(--pri);color:var(--pri);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:600;font-family:inherit}
+.chip.on{background:var(--pribtn);border-color:var(--pribtn);color:#fff}
+.big{font-size:30px;font-weight:800;color:var(--pri);line-height:1.1}
+.bar{height:10px;background:var(--track);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--or)}
 .bar.g i{background:var(--ok)}
-input[type=text],input[type=search],input[type=date],input[type=number],textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:#fff;font-family:inherit;color:var(--tx)}
+.sbar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--track)}
+.sbar i{display:block;height:100%}
+input[type=text],input[type=search],input[type=date],input[type=number],textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);font-family:inherit;color:var(--tx)}
 textarea{min-height:90px}
 label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
-.qtxt{font-size:18px;font-weight:600;margin:6px 0 12px;line-height:1.35}
-.opt{display:flex;gap:10px;width:100%;text-align:left;border:1.5px solid var(--bd);background:#fff;border-radius:12px;padding:12px;margin-bottom:8px;font-size:16px;color:var(--tx);align-items:flex-start}
-.opt b{flex:0 0 26px;height:26px;border-radius:50%;background:#eef1fb;color:var(--navy);text-align:center;line-height:26px;font-size:13px}
-.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok b{background:var(--ok);color:#fff}
-.opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad b{background:var(--bad);color:#fff}
+.qtxt{font-size:18px;font-weight:600;margin:6px 0 12px;line-height:1.4}
+.opt{display:flex;gap:10px;width:100%;text-align:left;border:1.5px solid var(--bd);background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;font-size:16px;color:var(--tx);align-items:flex-start;font-family:inherit}
+.opt b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--soft);color:var(--pri);text-align:center;line-height:26px;font-size:13px}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok b{background:var(--ok);color:var(--card)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad b{background:var(--bad);color:var(--card)}
 .opt.lock{pointer-events:none}
 .fb{border-radius:12px;padding:10px 12px;margin:4px 0 10px;font-weight:700}
 .fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}.fb.un{background:var(--unbg);color:var(--un)}
-.ex{background:#fff;border-left:4px solid var(--or);border-radius:8px;padding:10px 12px;font-size:14.5px;margin-bottom:10px;border-top:1px solid var(--bd);border-right:1px solid var(--bd);border-bottom:1px solid var(--bd)}
-.star{background:none;border:0;font-size:26px;color:#c9ceda;padding:0 6px}.star.on{color:var(--or)}
+.ex{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--or);border-radius:8px;padding:10px 12px;font-size:14.5px;margin-bottom:10px}
+.star{background:none;border:0;font-size:26px;color:var(--star);padding:0 6px;min-width:40px}.star.on{color:var(--or)}
 .res{display:flex;gap:10px;align-items:center}
 .ring{position:relative;width:96px;height:96px;flex:0 0 96px}
 .ring svg{transform:rotate(-90deg)}
-.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;color:var(--navy);font-size:19px;line-height:1.1}
+.ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;color:var(--pri);font-size:19px;line-height:1.1}
 .ring small{font-size:11px;color:var(--mu);font-weight:600}
 .item{border-bottom:1px solid var(--bd);padding:10px 0}.item:last-child{border:0}
 .bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:6px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mu)}
 .bars i{display:block;width:100%;background:var(--or);border-radius:4px 4px 0 0;min-height:2px}
-#modal{display:none;position:fixed;inset:0;background:rgba(10,15,40,.55);z-index:20;align-items:center;justify-content:center;padding:20px}
+#modal{display:none;position:fixed;inset:0;background:var(--shadow);z-index:20;align-items:center;justify-content:center;padding:16px}
 #modal.on{display:flex}
-#modal .box{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:85%;overflow:auto}
-.banner{background:#FFF4E5;border-left:4px solid var(--or);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+#modal .box{background:var(--card);color:var(--tx);border-radius:16px;padding:16px;width:100%;max-width:440px;max-height:88%;overflow:auto}
+.banner{background:var(--banner);border-left:4px solid var(--or);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .tag{font-size:12px;color:var(--mu);font-weight:600}
+.qbar{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.jumpbtn{background:var(--soft);color:var(--pri);border:0;border-radius:99px;padding:5px 11px;font-weight:800;font-size:13px;font-family:inherit;white-space:nowrap}
+.jgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:10px}
+.jgrid button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:7px;font-size:12.5px;padding:7px 0;font-family:inherit}
+.jgrid button.c{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.jgrid button.w{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.jgrid button.u{background:var(--unbg);color:var(--un);border-color:var(--un)}
+.jgrid button.cur{outline:3px solid var(--or);outline-offset:1px;font-weight:800}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.rd{padding:12px 0;border-bottom:1px solid var(--bd)}.rd:last-child{border:0}
+.rd .q{font-weight:600;margin:3px 0 6px}
+.rd .a{color:var(--ok);font-weight:700}
+.rd .e{color:var(--mu);font-size:14px;margin-top:4px}
+.sess{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--bd)}.sess:last-child{border:0}
+.sess .t{flex:1;min-width:0}
+.x{background:none;border:0;color:var(--mu);font-size:20px;width:36px;height:36px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;max-width:80%;text-align:center}
+html.dark .toast{background:#e8ebf3;color:#111}
 </style>
 </head>
 <body>
 <div id="app">
-<header><button class="hb" id="back" style="display:none">←</button><h1 id="title">IBPS CA MCQ</h1><button class="hb" id="gear">⚙</button></header>
+<header><button class="hb" id="back" aria-label="Back" style="display:none">←</button><h1 id="title">IBPS CA MCQ</h1><button class="hb" id="gear" aria-label="Settings">⚙</button></header>
 <div id="main"></div>
 <nav id="tabs">
  <button data-r="home"><i>🏠</i>Home</button>
@@ -86,11 +117,13 @@ const monLabel=m=>+m===0?MON[m]:MON[m].slice(0,3);          // "Static GK" stays
 const subOf=q=>(q[10]!=null&&q[10]>=0)?SUB[q[10]]:'';
 const SETNAME=['Core (Jun–Nov)','Filler (Feb–May)','Static GK'];
 const BYID=new Map(Q.map((r,i)=>[r[0],i]));
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const L='ABCDE';
 const KEY='ibps_ca_mcq_v1';
 const OFF=[1,3,7];                       // revision days after a miss
+const CHUNK=25;                          // "Revise 25"
+const ZOOM={S:.9,M:1,L:1.15,XL:1.3};
 
 /* ---------- date helpers ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -99,24 +132,37 @@ const dnum=(s)=>{let y,m,d;if(!s){const t=new Date();y=t.getFullYear();m=t.getMo
 const fromDnum=n=>new Date(n*864e5).toISOString().slice(0,10);
 
 /* ---------- state (progress is keyed by question id, so adding a new month never loses anything) ---------- */
-function blank(){return{v:1,p:{},days:{},cfg:{exam:'2026-12-27',goal:300},flt:{months:[],topics:[],sets:[],subs:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sess:null}}
+function blankCfg(){return{exam:'2026-12-27',goal:300,theme:'system',size:'M',auto:true}}
+function blank(){return{v:2,p:{},days:{},cfg:blankCfg(),flt:{months:[],topics:[],sets:[],subs:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sessions:{},cur:null}}
 let S=blank();
 (function(){
   let a=null,b=null;
   try{a=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   try{if(window.Android&&Android.loadState){const t=Android.loadState();if(t)b=JSON.parse(t)}}catch(e){}
   const r=(b&&b.p&&(!a||!a.p||(b.ts||0)>(a.ts||0)))?b:a;     // newest copy wins (page storage or the app's own file)
-  if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blank().cfg,r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{})}
+  if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blankCfg(),r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{});S.sessions=r.sessions||{}}
+  // older versions kept one session in S.sess: keep it as a resume point
+  if(S.sess){const s=S.sess;if(s.ids&&s.ids.length){s.key='old';s.title=autoTitle(s.ids,s.title);s.t=s.t||Date.now();S.sessions.old=s;S.cur='old'}delete S.sess}
 })();
 function save(){S.ts=Date.now();const j=JSON.stringify(S);
   try{localStorage.setItem(KEY,j)}catch(e){}
   try{if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 
+/* ---------- look: theme + text size ---------- */
+const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+function applyLook(){
+  const dark=S.cfg.theme==='dark'||(S.cfg.theme==='system'&&mq&&mq.matches);
+  document.documentElement.classList.toggle('dark',!!dark);
+  document.documentElement.style.setProperty('--z',ZOOM[S.cfg.size]||1);
+}
+if(mq&&mq.addEventListener)mq.addEventListener('change',applyLook);
+applyLook();
+
 /* ---------- scheduling & recording ---------- */
-const rec=id=>S.p[id];
 const isDue=r=>r&&r.rv&&dnum()>=r.rv.d0+OFF[r.rv.k];
 const dueIds=()=>Object.keys(S.p).filter(id=>BYID.has(id)&&isDue(S.p[id]));
+const isWeak=x=>!!(x&&(x.l==='w'||x.l==='u'||x.rv));
 function today(){const k=ymd();return S.days[k]||(S.days[k]={n:0,c:0,u:0})}
 function record(id,r,mode){
   const x=S.p[id]||(S.p[id]={a:0,c:0}),dd=today();
@@ -138,58 +184,79 @@ function pool(f){
     if(f.sets.length&&!f.sets.includes(q[2]))return false;
     if(f.subs&&f.subs.length&&!f.subs.includes(q[10]))return false;
     if(f.star&&!(x&&x.st))return false;
-    if(f.wrong&&!(x&&(x.l==='w'||x.l==='u'||x.rv)))return false;
+    if(f.wrong&&!isWeak(x))return false;
     if(f.unseen&&x)return false;
     if(f.hy&&!q[9])return false;
     return true;
   });
 }
+const seqSort=a=>a.slice().sort((x,y)=>x[1]-y[1]||x[3]-y[3]);
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function startSession(ids,mode,title){
-  if(!ids.length){toast('No questions match');return}
-  S.sess={ids,i:0,mode,title,res:{}};save();go('q');
+function scopeLabel(f){const p=[];
+  p.push(f.months.length?f.months.map(monLabel).join(', '):'All months');
+  if(f.topics.length)p.push(f.topics.map(t=>TOP[t]).join(', '));
+  if(f.sets.length)p.push(f.sets.map(s=>['Core','Filler','Static GK'][s]).join('+'));
+  if(f.subs&&f.subs.length)p.push(f.subs.map(i=>SUB[i]).join(', '));
+  if(f.hy)p.push('high-yield');if(f.star)p.push('★');if(f.wrong)p.push('wrong/unsure');if(f.unseen)p.push('new');
+  return p.join(' · ');
 }
+function autoTitle(ids,fallback){       // e.g. "Nov practice" for a session that is all one month
+  const ms=new Set(ids.map(id=>{const q=Q[BYID.get(id)];return q?q[1]:null}).filter(m=>m!=null));
+  if(ms.size===1){const m=[...ms][0];return (+m===0?'Static GK':MON[m])+' practice'}
+  return fallback||'Practice';
+}
+
+/* ---------- sessions: one resume point per scope ---------- */
+const cur=()=>S.cur&&S.sessions[S.cur]?S.sessions[S.cur]:null;
+const unfinished=s=>s&&s.ids&&s.ids.length&&s.i<s.ids.length;
+function startSession(ids,mode,title,key){
+  if(!ids.length){toast('No questions match');return}
+  S.sessions[key]={key,ids,i:0,mode,title,res:{},t:Date.now()};S.cur=key;save();go('q');
+}
+function openSession(key){if(!S.sessions[key])return;S.cur=key;S.sessions[key].t=Date.now();save();go('q')}
 function quick(n){
   const f=Object.assign({},S.flt,{wrong:false,star:false});
   let p=pool(f),unseen=shuffle(p.filter(q=>!S.p[q[0]]));
   let pick=unseen.slice(0,n);
   if(pick.length<n){const rest=p.filter(q=>S.p[q[0]]).sort((a,b)=>(S.p[a[0]].t||0)-(S.p[b[0]].t||0));pick=pick.concat(rest.slice(0,n-pick.length))}
-  startSession(pick.map(q=>q[0]),'practice','Quick '+n);
+  startSession(pick.map(q=>q[0]),'practice','Quick '+n,'quick');
 }
 function finalSet(){
   const ids=new Set();
   Q.forEach(q=>{const x=S.p[q[0]];
-    if(x&&(x.st||x.l==='w'||x.l==='u'||x.rv))ids.add(q[0]);
+    if(x&&(x.st||isWeak(x)))ids.add(q[0]);
     else if(q[9]&&!(x&&x.l==='c'))ids.add(q[0]);});
   return [...ids];
 }
 const daysLeft=()=>dnum(S.cfg.exam)-dnum();
-function canResume(){const s=S.sess;return !!(s&&s.ids&&s.ids.length&&s.i<s.ids.length)}
-function resumeCard(){
-  if(!canResume())return '';const s=S.sess,done=Object.keys(s.res||{}).length;
-  return `<div class="card" style="border:2px solid var(--or)"><div class="row" style="align-items:center"><div><b>▶ Resume: ${esc(s.title)}</b><div class="mu sm">You are on question ${s.i+1} of ${s.ids.length} · ${done} answered</div></div><button class="btn or small" data-a="resume" style="flex:0 0 100px">Resume</button></div></div>`}
+function resumeList(){
+  const list=Object.values(S.sessions).filter(unfinished).sort((a,b)=>(b.t||0)-(a.t||0));
+  if(!list.length)return '';
+  return `<div class="card" style="border:2px solid var(--or)"><h3>▶ Continue where you left off</h3>${list.map(s=>{const done=Object.keys(s.res||{}).length;
+    return `<div class="sess"><div class="t"><b>${esc(s.title)}</b><div class="mu sm">Question ${s.i+1} of ${s.ids.length} · ${done} answered</div></div><button class="btn or small" style="width:auto;padding:9px 16px" data-a="resumek" data-k="${esc(s.key)}">Resume</button><button class="x" aria-label="Remove" data-a="dropk" data-k="${esc(s.key)}">✕</button></div>`}).join('')}</div>`;
+}
 
 /* ---------- router ---------- */
-const TITLES={home:'IBPS Clerk Mains · CA MCQ',practice:'Practice',q:'Practice',revise:'Revision',search:'Search',stats:'Stats',settings:'Settings'};
+const TITLES={home:'IBPS Clerk Mains · CA MCQ',practice:'Practice',q:'Practice',read:'Read mode',revise:'Revision',search:'Search',stats:'Stats',settings:'Settings'};
 function route(){let h=(location.hash||'').slice(1);if(!TITLES[h])h='home';return h}
 function go(h){if(location.hash==='#'+h){render()}else location.hash=h}
 window.addEventListener('hashchange',render);
-let mainTop={};
 function render(){
-  const r=route();
-  $('#title').textContent=r==='q'&&S.sess?S.sess.title:TITLES[r];
-  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===(r==='q'?'practice':r)));
-  $('#back').style.display=(r==='q'||r==='settings')?'block':'none';
-  $('#tabs').style.display=r==='q'?'none':'flex';
-  const m=$('#main');m.innerHTML=({home,practice,q:qview,revise,search,stats,settings})[r]();
+  clearTimeout(autoT);
+  const r=route(),s=cur();
+  $('#title').textContent=r==='q'&&s?s.title:r==='read'&&readSrc?readSrc.title:TITLES[r];
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===(r==='q'||r==='read'?'practice':r)));
+  const full=r==='q'||r==='read';
+  $('#back').style.display=(full||r==='settings')?'block':'none';
+  $('#tabs').style.display=full?'none':'flex';
+  const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings})[r]();
   m.scrollTop=0;if(r==='search'){bindSearch()}
 }
-const $$=s=>[...document.querySelectorAll(s)];
 
 /* ---------- small UI helpers ---------- */
-function toast(msg){const t=document.createElement('div');t.textContent=msg;t.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;max-width:80%;text-align:center';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
-function modal(html,btns){$('#mbox').innerHTML=html+'<div class="row" style="margin-top:14px">'+btns.map((b,i)=>`<button class="btn ${b.cls||'ghost'} small" data-m="${i}">${b.t}</button>`).join('')+'</div>';
-  $('#modal').classList.add('on');window._mb=btns}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function modal(html,btns){$('#mbox').innerHTML=html+(btns&&btns.length?'<div class="row" style="margin-top:14px">'+btns.map((b,i)=>`<button class="btn ${b.cls||'ghost'} small" data-m="${i}">${b.t}</button>`).join('')+'</div>':'');
+  $('#modal').classList.add('on');window._mb=btns||[]}
 function closeModal(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){const f=window._mb[+b.dataset.m].f;closeModal();if(f)f()}else if(e.target.id==='modal')closeModal()});
 const pct=(a,b)=>b?Math.round(a*100/b):0;
@@ -201,24 +268,22 @@ function home(){
   const R=40,C=2*Math.PI*R,frac=Math.min(1,n/goal);
   const due=dueIds().length,tot=Q.length,att=Object.keys(S.p).filter(id=>BYID.has(id)).length;
   let h='';
-  h+=resumeCard();
+  h+=resumeList();
   h+=`<div class="card">${exam}</div>`;
-  h+=`<div class="card res"><div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="#e8ebf5" stroke-width="9"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${n>=goal?'#1a8f4c':'#F28C28'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div>${n}<small>/ ${goal}</small></div></div>
+  h+=`<div class="card res"><div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="var(--track)" stroke-width="9"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${n>=goal?'var(--ok)':'var(--or)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div>${n}<small>/ ${goal}</small></div></div>
    <div style="flex:1"><b>Today</b><div class="mu sm">${dd.c} correct · ${dd.u} unsure · ${n-dd.c-dd.u} wrong</div><div class="mu sm">Accuracy ${pct(dd.c+dd.u,n)}% · 🔥 ${streak()} day streak</div></div></div>`;
   if(dl>=0&&dl<=3){const fs=finalSet().length;h+=`<div class="banner"><b>Last ${dl+1} day${dl?'s':''}: final revision.</b> Only what matters: your wrong, unsure and starred questions plus unseen high-yield ones.<button class="btn or small" style="margin-top:8px" data-a="final">Start final set (${fs})</button></div>`}
   h+=`<div class="grid2" style="margin-bottom:12px"><button class="btn" data-a="q10">⚡ Quick 10</button><button class="btn" data-a="q15">⚡ Quick 15</button></div>`;
-  h+=`<button class="btn ${due?'or':'ghost dis'}" data-a="due" style="margin-bottom:12px">🔁 Revision due: ${due}</button>`;
+  h+=reviseButtons(due);
   h+=`<div class="card" data-a="scope" style="cursor:pointer"><div class="tag">QUICK-PRACTICE SCOPE (tap to change)</div><div>${scopeText()}</div></div>`;
   h+=`<div class="card"><div class="row" style="align-items:center"><b>Bank progress</b><span class="mu sm" style="text-align:right">${att} / ${tot} seen</span></div><div class="bar" style="margin-top:8px"><i style="width:${pct(att,tot)}%"></i></div></div>`;
   return h;
 }
-function scopeText(){const f=S.flt,p=[];
-  p.push(f.months.length?f.months.map(monLabel).join(', '):'All months');
-  p.push(f.topics.length?f.topics.map(t=>TOP[t]).join(', '):'all topics');
-  if(f.sets.length)p.push(f.sets.map(s=>['core','filler','static GK'][s]).join('+'));
-  if(f.subs&&f.subs.length)p.push(f.subs.map(i=>SUB[i]).join(', '));
-  if(f.hy)p.push('high-yield');
-  return p.join(' · ')+` <span class="mu">(${pool(Object.assign({},f,{wrong:false,star:false})).length} questions)</span>`}
+function reviseButtons(due){
+  if(!due)return `<button class="btn ghost dis" style="margin-bottom:12px">🔁 Revision due: 0</button>`;
+  return `<div class="row" style="margin-bottom:12px">${due>CHUNK?`<button class="btn or" data-a="due" data-n="${CHUNK}">🔁 Revise ${CHUNK}</button>`:''}<button class="btn ${due>CHUNK?'ghost':'or'}" data-a="due" data-n="0">${due>CHUNK?'All '+due+' due':'🔁 Revision due: '+due}</button></div>`;
+}
+function scopeText(){return esc(scopeLabel(Object.assign({},S.flt,{wrong:false,star:false,unseen:false})))+` <span class="mu">(${pool(Object.assign({},S.flt,{wrong:false,star:false})).length} questions)</span>`}
 function streak(){let s=0,d=dnum();if(!(S.days[fromDnum(d)]||{}).n)d--;while((S.days[fromDnum(d)]||{}).n){s++;d--}return s}
 
 /* ---------- PRACTICE (filters) ---------- */
@@ -233,15 +298,16 @@ function subCard(f){
 }
 function practice(){
   const f=S.flt,n=pool(f).length;
-  let h=resumeCard()+`<div class="card"><h3>Month</h3><div class="chips">${Object.keys(MON).map(m=>chip('months',m,monLabel(m),f.months.includes(+m))).join('')}</div>
+  let h=resumeList()+`<div class="card"><h3>Month</h3><div class="chips">${Object.keys(MON).map(m=>chip('months',m,monLabel(m),f.months.includes(+m))).join('')}</div>
   <h3 style="margin-top:14px">Topic</h3><div class="chips">${TOP.map((t,i)=>chip('topics',i,t,f.topics.includes(i))).join('')}</div>
   <h3 style="margin-top:14px">Set</h3><div class="chips">${SETNAME.map((t,i)=>chip('sets',i,t,f.sets.includes(i))).join('')}</div></div>`;
   h+=subCard(f);
   h+=`<div class="card"><h3>Only show</h3><div class="chips">${chip('star','',' ★ Starred',f.star)}${chip('wrong','','✘ Wrong / unsure',f.wrong)}${chip('unseen','','New (unseen)',f.unseen)}${chip('hy','','High-yield (Nov)',f.hy)}</div>
-  <div class="row"><div><label>Order</label><select id="ord"><option value="shuffle" ${f.order==='shuffle'?'selected':''}>Shuffled</option><option value="seq" ${f.order==='seq'?'selected':''}>Month / Q no.</option></select></div>
-  <div><label>How many</label><select id="cnt">${[10,15,25,50,100,0].map(c=>`<option value="${c}" ${f.count===c?'selected':''}>${c||'All'}</option>`).join('')}</select></div></div></div>`;
-  h+=`<div class="mu" style="text-align:center;margin-bottom:8px"><b style="font-size:18px;color:var(--navy)">${n.toLocaleString('en-IN')}</b> questions match</div>
+  <div class="row"><div><label for="ord">Order</label><select id="ord"><option value="shuffle" ${f.order==='shuffle'?'selected':''}>Shuffled</option><option value="seq" ${f.order==='seq'?'selected':''}>Month / Q no.</option></select></div>
+  <div><label for="cnt">How many</label><select id="cnt">${[10,15,25,50,100,0].map(c=>`<option value="${c}" ${f.count===c?'selected':''}>${c||'All'}</option>`).join('')}</select></div></div></div>`;
+  h+=`<div class="mu" style="text-align:center;margin-bottom:8px"><b style="font-size:18px;color:var(--pri)">${n.toLocaleString('en-IN')}</b> questions match</div>
   <button class="btn or ${n?'':'dis'}" data-a="start">Start practice</button>
+  <button class="btn ghost ${n?'':'dis'}" style="margin-top:8px" data-a="readflt">📖 Read these (answers shown)</button>
   <button class="btn ghost small" style="margin-top:8px" data-a="fclear">Clear filters</button>`;
   return h;
 }
@@ -249,39 +315,80 @@ document.addEventListener('change',e=>{if(e.target.id==='ord'){S.flt.order=e.tar
 
 /* ---------- QUESTION VIEW ---------- */
 function qview(){
-  const s=S.sess;if(!s){location.hash='home';return ''}
+  const s=cur();if(!s){location.hash='home';return ''}
   if(s.i>=s.ids.length)return summary();
   const id=s.ids[s.i],q=Q[BYID.get(id)],r=s.res[id],x=S.p[id]||{};
-  let h=`<div class="row" style="align-items:center;margin-bottom:4px"><div class="tag">${s.i+1} / ${s.ids.length} · ${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''}${q[9]?' · ⚡HY':''}</div><div style="flex:0 0 auto"><button class="star ${x.st?'on':''}" data-a="star">★</button></div></div>
+  let h=`<div class="qbar"><button class="jumpbtn" data-a="jumpgrid" aria-label="Jump to a question">${s.i+1} / ${s.ids.length} ▾</button><div class="tag" style="flex:1;min-width:0">${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''}${q[9]?' · ⚡HY':''}</div><button class="star ${x.st?'on':''}" data-a="star" aria-label="Star">★</button></div>
   <div class="bar" style="margin-bottom:8px"><i style="width:${pct(s.i+(r?1:0),s.ids.length)}%"></i></div>
   <div class="qtxt">${esc(q[5])}</div>`;
   h+=q[6].map((o,i)=>{let c='opt';if(r){c+=' lock';if(i===q[7])c+=' ok';else if(i===r.p)c+=' bad'}return `<button class="${c}" data-a="pick" data-i="${i}"><b>${L[i]}</b><span>${esc(o)}</span></button>`}).join('');
   if(r){
-    h+=r.r==='c'?`<div class="fb ok">✔ Correct</div>`:r.r==='u'?`<div class="fb un">❓ Correct, marked unsure. It will come back in revision.</div>`:`<div class="fb bad">✘ Wrong. Answer: ${L[q[7]]}. ${esc(q[6][q[7]])}</div>`;
+    h+=r.r==='c'?`<div class="fb ok">✔ Correct${autoPending?' · next question in a moment (tap to stay)':''}</div>`:r.r==='u'?`<div class="fb un">❓ Correct, marked unsure. It will come back in revision.</div>`:`<div class="fb bad">✘ Wrong. Answer: ${L[q[7]]}. ${esc(q[6][q[7]])}</div>`;
     h+=`<div class="ex">${esc(q[8])}</div>`;
     if(r.r==='c')h+=`<button class="btn ghost small" data-a="unsure" style="margin-bottom:8px">❓ Mark as unsure</button>`;
     h+=`<div class="row"><button class="btn ghost ${s.i?'':'dis'}" data-a="prev">← Prev</button><button class="btn or" data-a="next" style="flex:2">${s.i+1>=s.ids.length?'Finish':'Next →'}</button></div>`;
   }else h+=`<div class="row" style="margin-top:6px"><button class="btn ghost ${s.i?'':'dis'}" data-a="prev">← Prev</button><button class="btn ghost" data-a="skip">Skip →</button></div>`;
+  h+=`<div class="mu sm" style="text-align:center;margin-top:10px">Swipe left / right to move · tap ${s.i+1} / ${s.ids.length} to jump</div>`;
   return h;
 }
 function summary(){
-  const s=S.sess,v=Object.values(s.res),c=v.filter(x=>x.r==='c').length,u=v.filter(x=>x.r==='u').length,w=v.filter(x=>x.r==='w').length;
+  const s=cur(),v=Object.values(s.res),c=v.filter(x=>x.r==='c').length,u=v.filter(x=>x.r==='u').length,w=v.filter(x=>x.r==='w').length;
   return `<div class="card" style="text-align:center"><div class="big">${c+u} / ${s.ids.length}</div><div class="mu">${c} correct · ${u} unsure · ${w} wrong · ${s.ids.length-v.length} skipped</div></div>
   ${w+u?`<div class="banner">${w+u} question${w+u>1?'s':''} added to revision (day 1 / 3 / 7).</div>`:''}
+  ${s.ids.length-v.length?`<button class="btn or" style="margin-bottom:8px" data-a="nextun">Go to skipped questions</button>`:''}
   <div class="grid2"><button class="btn" data-a="again">Same scope again</button><button class="btn ghost" data-a="home">Home</button></div>
   <button class="btn ghost small" data-a="prev" style="margin-top:8px">← Back to last question</button>`;
 }
+function jumpGrid(){
+  const s=cur();if(!s)return;const n=s.ids.length,i=Math.min(s.i,n-1);
+  const cells=s.ids.map((id,k)=>{const r=s.res[id];return `<button class="${r?r.r:''} ${k===i?'cur':''}" data-a="jump" data-n="${k}">${k+1}</button>`}).join('');
+  const done=Object.keys(s.res).length;
+  modal(`<b style="color:var(--pri)">Go to question</b><div class="mu sm">${done} of ${n} answered</div>
+  <div class="row" style="margin-top:10px"><input type="number" id="jn" inputmode="numeric" min="1" max="${n}" placeholder="Number, 1 to ${n}"><button class="btn small" style="flex:0 0 72px" data-a="jumpgo">Go</button></div>
+  <button class="btn or small" style="margin-top:8px" data-a="nextun">Next unanswered</button>
+  <div class="legend"><span><i style="background:var(--ok)"></i>correct</span><span><i style="background:var(--bad)"></i>wrong</span><span><i style="background:var(--un)"></i>unsure</span><span><i style="background:var(--bd)"></i>not done</span></div>
+  <div class="jgrid">${cells}</div>`,[{t:'Close'}]);
+  const el=$('.jgrid .cur');if(el)el.scrollIntoView({block:'center'});
+}
+
+/* ---------- READ MODE ---------- */
+let readSrc=null,readN=60;
+function readIds(){
+  if(!readSrc)return [];
+  if(readSrc.kind==='flt')return seqSort(pool(readSrc.f)).map(q=>q[0]);
+  if(readSrc.kind==='wrong')return seqSort(Q.filter(q=>isWeak(S.p[q[0]]))).map(q=>q[0]);
+  if(readSrc.kind==='star')return seqSort(Q.filter(q=>S.p[q[0]]&&S.p[q[0]].st)).map(q=>q[0]);
+  if(readSrc.kind==='due')return seqSort(dueIds().map(id=>Q[BYID.get(id)])).map(q=>q[0]);
+  return [];
+}
+function readView(){
+  if(!readSrc){location.hash='home';return ''}
+  const ids=readIds(),show=ids.slice(0,readN);
+  if(!ids.length)return '<div class="card mu">Nothing to read here.</div>';
+  let h=`<div class="mu sm" style="margin-bottom:6px">${ids.length} questions · answer and explanation shown · reading does not change your progress</div><div class="card" style="padding:4px 14px">`;
+  h+=show.map(id=>{const q=Q[BYID.get(id)],x=S.p[id]||{};
+    return `<div class="rd"><div class="qbar"><div class="tag" style="flex:1">${monLabel(q[1])} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''} · Q${q[3]}</div><button class="star ${x.st?'on':''}" data-a="rstar" data-id="${id}" aria-label="Star">★</button></div>
+    <div class="q">${esc(q[5])}</div><div class="a">✔ ${L[q[7]]}. ${esc(q[6][q[7]])}</div><div class="e">${esc(q[8])}</div></div>`}).join('');
+  h+='</div>';
+  if(ids.length>show.length)h+=`<button class="btn ghost" data-a="readmore">Show 60 more (${ids.length-show.length} left)</button>`;
+  return h;
+}
+function openRead(kind,title,f){readSrc={kind,title,f};readN=60;go('read')}
 
 /* ---------- REVISION ---------- */
 function revise(){
-  const due=dueIds(),t=dnum();let stage=[0,0,0],up={},mast=0,active=0;
-  Object.keys(S.p).forEach(id=>{const x=S.p[id];if(!BYID.has(id))return;if(x.m)mast++;if(x.rv){active++;stage[x.rv.k]++;const d=x.rv.d0+OFF[x.rv.k];if(d>t&&d<=t+7)up[d]=(up[d]||0)+1}});
+  const due=dueIds(),t=dnum();let stage=[0,0,0],up={},mast=0;
+  Object.keys(S.p).forEach(id=>{const x=S.p[id];if(!BYID.has(id))return;if(x.m)mast++;if(x.rv){stage[x.rv.k]++;const d=x.rv.d0+OFF[x.rv.k];if(d>t&&d<=t+7)up[d]=(up[d]||0)+1}});
+  const weak=Q.filter(q=>isWeak(S.p[q[0]])).length,star=Q.filter(q=>S.p[q[0]]&&S.p[q[0]].st).length;
   const fs=finalSet().length,dl=daysLeft();
-  let h=`<div class="card"><h3>How revision works</h3><div class="mu sm">Every wrong or unsure question comes back <b>1, 3 and 7 days</b> after you missed it. Answer it right at each step and it is cleared. Miss it again and the schedule restarts.</div></div>
-  <button class="btn ${due.length?'or':'ghost dis'}" data-a="due" style="margin-bottom:12px">Revise due now (${due.length})</button>
-  <div class="card"><h3>Your revision pile</h3><div class="grid2 sm"><div>Waiting for day 1: <b>${stage[0]}</b></div><div>Waiting for day 3: <b>${stage[1]}</b></div><div>Waiting for day 7: <b>${stage[2]}</b></div><div>Cleared: <b>${mast}</b></div></div>
+  let h=`<div class="card"><h3>How revision works</h3><div class="mu sm">Every wrong or unsure question comes back <b>1, 3 and 7 days</b> after you missed it. Answer it right at each step and it is cleared. Miss it again and the schedule restarts.</div></div>`;
+  h+=reviseButtons(due.length);
+  h+=`<div class="card"><h3>📖 Read quickly</h3><div class="mu sm">See question, answer and explanation together, no tapping. Good for a fast pass before practising.</div>
+  <div class="row" style="margin-top:10px"><button class="btn ghost small ${due.length?'':'dis'}" data-a="readk" data-k="due">Due now (${due.length})</button><button class="btn ghost small ${weak?'':'dis'}" data-a="readk" data-k="wrong">Wrong / unsure (${weak})</button></div>
+  <button class="btn ghost small ${star?'':'dis'}" style="margin-top:8px" data-a="readk" data-k="star">★ Starred (${star})</button></div>`;
+  h+=`<div class="card"><h3>Your revision pile</h3><div class="grid2 sm"><div>Waiting for day 1: <b>${stage[0]}</b></div><div>Waiting for day 3: <b>${stage[1]}</b></div><div>Waiting for day 7: <b>${stage[2]}</b></div><div>Cleared: <b>${mast}</b></div></div>
   <div class="mu sm" style="margin-top:8px">Due in the next 7 days: ${Object.keys(up).length?Object.keys(up).sort((a,b)=>a-b).map(d=>`${fromDnum(+d).slice(5)}: <b>${up[d]}</b>`).join(' · '):'nothing'}</div></div>
-  <div class="card" ${dl>=0&&dl<=3?'style="border-color:#F28C28"':''}><h3>Last 3 days mode</h3><div class="mu sm">For the final days before the exam: everything you got wrong or marked unsure, your starred questions, and unseen high-yield (Nov) questions. No fresh material.</div>
+  <div class="card" ${dl>=0&&dl<=3?'style="border-color:var(--or)"':''}><h3>Last 3 days mode</h3><div class="mu sm">For the final days before the exam: everything you got wrong or marked unsure, your starred questions, and unseen high-yield (Nov) questions. No fresh material.</div>
   <button class="btn ${fs?'or':'ghost dis'}" style="margin-top:10px" data-a="final">Start final set (${fs})</button>${dl>3?`<div class="mu sm" style="margin-top:6px">Exam is ${dl} days away. Available any time.</div>`:''}</div>`;
   return h;
 }
@@ -295,7 +402,7 @@ function bindSearch(){
     if(v.length<3){out.innerHTML='Type at least 3 letters.';return}
     const words=v.split(/\s+/);const hits=[];
     for(const q of Q){const hay=(q[5]+' '+q[6].join(' ')+' '+q[8]).toLowerCase();if(words.every(w=>hay.includes(w))){hits.push(q);if(hits.length>=60)break}}
-    out.innerHTML=hits.length?hits.map(q=>`<div class="card" data-a="open" data-id="${q[0]}" style="margin:10px 0 0;cursor:pointer"><div class="tag">${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''} · Q${q[3]}</div><div>${esc(q[5])}</div></div>`).join('')+(hits.length>=60?'<div class="mu sm" style="margin-top:8px">Showing the first 60. Refine your search.</div>':''):'No match.';
+    out.innerHTML=hits.length?hits.map(q=>`<div class="card" data-a="open" data-id="${q[0]}" style="margin:10px 0 0;cursor:pointer;color:var(--tx)"><div class="tag">${MON[q[1]]} · ${TOP[q[4]]}${subOf(q)?' · '+esc(subOf(q)):''} · Q${q[3]}</div><div>${esc(q[5])}</div></div>`).join('')+(hits.length>=60?'<div class="mu sm" style="margin-top:8px">Showing the first 60. Refine your search.</div>':''):'No match.';
   },200)});
 }
 function openDetail(id){
@@ -309,7 +416,8 @@ function stats(){
   const ids=Object.keys(S.p).filter(id=>BYID.has(id));let a=0,c=0;ids.forEach(id=>{a+=S.p[id].a;c+=S.p[id].c});
   const dk=Object.keys(S.days).filter(k=>S.days[k].n);
   const tp=TOP.map((t,i)=>({t,i,a:0,c:0,tot:0})),mo={};
-  Q.forEach(q=>{tp[q[4]].tot++;mo[q[1]]=mo[q[1]]||{tot:0,seen:0};mo[q[1]].tot++;const x=S.p[q[0]];if(x){tp[q[4]].a+=x.a;tp[q[4]].c+=x.c;mo[q[1]].seen++}});
+  Q.forEach(q=>{tp[q[4]].tot++;const m=mo[q[1]]||(mo[q[1]]={tot:0,seen:0,weak:0,clear:0});m.tot++;const x=S.p[q[0]];
+    if(x&&x.a){tp[q[4]].a+=x.a;tp[q[4]].c+=x.c;m.seen++;if(isWeak(x))m.weak++;else if(x.m)m.clear++}});
   const weak=tp.filter(t=>t.a>=5).sort((x,y)=>x.c/x.a-y.c/y.a);
   const last=[];for(let i=6;i>=0;i--){const k=fromDnum(dnum()-i);last.push([k.slice(8),(S.days[k]||{}).n||0])}
   const mx=Math.max(1,...last.map(x=>x[1]));
@@ -317,17 +425,25 @@ function stats(){
   <div class="card" style="margin:0"><div class="mu sm">Streak</div><div class="big">${streak()}🔥</div></div><div class="card" style="margin:0"><div class="mu sm">Days practised</div><div class="big">${dk.length}</div></div></div>
   <div class="card"><h3>Last 7 days</h3><div class="bars">${last.map(x=>`<div><span>${x[1]||''}</span><i style="height:${Math.round(x[1]/mx*62)}px"></i><span>${x[0]}</span></div>`).join('')}</div></div>`;
   h+=`<div class="card"><h3>Weak topics</h3>${weak.length?weak.slice(0,3).map(t=>`<div class="item"><div class="row" style="align-items:center"><div><b>${t.t}</b><div class="mu sm">${pct(t.c,t.a)}% accuracy · ${t.a} answers</div></div><button class="btn or small" style="flex:0 0 96px" data-a="weak" data-t="${t.i}">Practise</button></div></div>`).join(''):'<div class="mu sm">Answer at least 5 questions in a topic to see it here.</div>'}</div>`;
+  h+=`<div class="card"><h3>Month progress</h3><div class="legend" style="margin:0 0 4px"><span><i style="background:var(--ok)"></i>right / cleared</span><span><i style="background:var(--bad)"></i>still weak</span><span><i style="background:var(--track)"></i>not seen</span></div>
+  ${Object.keys(mo).map(k=>{const m=mo[k],good=m.seen-m.weak;return `<div class="item"><div class="row sm"><b>${MON[k]}</b><span style="text-align:right">${m.seen} / ${m.tot} seen</span></div>
+  <div class="mu sm">${m.weak} still weak · ${m.clear} cleared in revision</div>
+  <div class="sbar" style="margin-top:4px"><i style="width:${pct(good,m.tot)}%;background:var(--ok)"></i><i style="width:${pct(m.weak,m.tot)}%;background:var(--bad)"></i></div></div>`}).join('')}</div>`;
   h+=`<div class="card"><h3>Accuracy by topic</h3>${tp.map(t=>`<div class="item"><div class="row sm"><b>${t.t}</b><span style="text-align:right">${t.a?pct(t.c,t.a)+'%':'–'}</span></div><div class="bar ${t.a&&pct(t.c,t.a)>=80?'g':''}" style="margin-top:4px"><i style="width:${t.a?pct(t.c,t.a):0}%"></i></div></div>`).join('')}</div>`;
-  h+=`<div class="card"><h3>Month coverage</h3>${Object.keys(mo).map(m=>`<div class="item"><div class="row sm"><b>${MON[m]}</b><span style="text-align:right">${mo[m].seen} / ${mo[m].tot}</span></div><div class="bar" style="margin-top:4px"><i style="width:${pct(mo[m].seen,mo[m].tot)}%"></i></div></div>`).join('')}</div>`;
   return h;
 }
 
 /* ---------- SETTINGS ---------- */
+function opt(kind,val,label,on){return `<button class="chip ${on?'on':''}" data-a="cfg" data-k="${kind}" data-v="${val}">${label}</button>`}
 function settings(){
-  return `<div class="card"><h3>Exam &amp; goal</h3><label>Exam date</label><input type="date" id="cfgExam" value="${S.cfg.exam}"><label>Daily goal (questions)</label><input type="number" id="cfgGoal" inputmode="numeric" value="${S.cfg.goal}"></div>
-  <div class="card"><h3>Backup &amp; restore</h3><div class="mu sm">Your progress lives only on this phone. Copy a backup now and then, and keep it in WhatsApp or Notes.</div>
+  const c=S.cfg;
+  return `<div class="card"><h3>Look</h3><label>Theme</label><div class="chips">${opt('theme','system','Same as phone',c.theme==='system')}${opt('theme','light','Light',c.theme==='light')}${opt('theme','dark','Dark',c.theme==='dark')}</div>
+  <label>Text size</label><div class="chips">${['S','M','L','XL'].map(z=>opt('size',z,{S:'Small',M:'Normal',L:'Large',XL:'Extra large'}[z],c.size===z)).join('')}</div>
+  <label>After a correct answer</label><div class="chips">${opt('auto','1','Go to next by itself',c.auto)}${opt('auto','0','Stay until I tap Next',!c.auto)}</div></div>
+  <div class="card"><h3>Exam &amp; goal</h3><label for="cfgExam">Exam date</label><input type="date" id="cfgExam" value="${c.exam}"><label for="cfgGoal">Daily goal (questions)</label><input type="number" id="cfgGoal" inputmode="numeric" value="${c.goal}"></div>
+  <div class="card"><h3>Backup &amp; restore</h3><div class="mu sm">Your progress lives only on this phone. Copy a backup now and then, and keep it in WhatsApp or Notes. It includes your resume points.</div>
   <div class="grid2" style="margin-top:10px"><button class="btn small" data-a="bcopy">Copy backup</button><button class="btn small ghost" data-a="bshare">Share backup</button></div>
-  <label>Restore: paste a backup here</label><textarea id="rtxt" placeholder="Paste backup text…"></textarea><button class="btn small or" style="margin-top:8px" data-a="restore">Restore from text</button></div>
+  <label for="rtxt">Restore: paste a backup here</label><textarea id="rtxt" placeholder="Paste backup text…"></textarea><button class="btn small or" style="margin-top:8px" data-a="restore">Restore from text</button></div>
   <div class="card"><h3>App</h3><div class="mu sm">Questions in this app: ${Q.length.toLocaleString('en-IN')} · Version <span id="ver">${window.Android?Android.version():'web'}</span></div>
   ${window.Android?'<button class="btn small ghost" style="margin-top:8px" data-a="upd">Check for updates</button>':''}</div>
   <div class="card"><h3>Reset</h3><div class="mu sm">Deletes all progress, stars and revision schedule on this phone.</div><button class="btn small ghost" style="margin-top:8px;color:var(--bad);border-color:var(--bad)" data-a="reset">Reset all progress</button></div>`;
@@ -336,54 +452,86 @@ document.addEventListener('input',e=>{
   if(e.target.id==='cfgExam'&&e.target.value){S.cfg.exam=e.target.value;save()}
   if(e.target.id==='cfgGoal'){const v=parseInt(e.target.value);if(v>0){S.cfg.goal=v;save()}}
 });
-function backupText(){return JSON.stringify({app:'ibps-ca-mcq',v:1,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg}})}
+function backupText(){return JSON.stringify({app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:S.sessions,cur:S.cur}})}
 function copyText(t){if(window.Android&&Android.copyText){Android.copyText(t);return true}
   try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
 
 /* ---------- actions ---------- */
+let autoT=null,autoPending=false;
 function answer(i){
-  const s=S.sess,id=s.ids[s.i],q=Q[BYID.get(id)];if(s.res[id])return;
+  const s=cur(),idx=s.i,id=s.ids[idx],q=Q[BYID.get(id)];if(s.res[id])return;
   const r=i===q[7]?'c':'w',snap=S.p[id]?JSON.stringify(S.p[id]):null;
-  record(id,r,s.mode);s.res[id]={p:i,r,snap};save();render();
+  record(id,r,s.mode);s.res[id]={p:i,r,snap};s.t=Date.now();save();
+  autoPending=r==='c'&&S.cfg.auto;render();
+  if(autoPending)autoT=setTimeout(()=>{autoPending=false;const c=cur();if(route()==='q'&&c===s&&s.i===idx&&s.res[id]&&s.res[id].r==='c')A.next()},1300);
 }
+function moveTo(k){const s=cur();if(!s)return;s.i=Math.max(0,Math.min(s.ids.length,k));s.t=Date.now();save();render()}
 const A={
-  resume(){go('q')},
+  resumek(d){openSession(d.k)},
+  dropk(d){const s=S.sessions[d.k];if(!s)return;modal(`<b>Remove this resume point?</b><div class="mu sm" style="margin-top:6px">${esc(s.title)}: question ${s.i+1} of ${s.ids.length}. Your answers stay saved.</div>`,[{t:'Keep'},{t:'Remove',cls:'or',f:()=>{delete S.sessions[d.k];if(S.cur===d.k)S.cur=null;save();render()}}])},
   q10(){quick(10)},q15(){quick(15)},
   scope(){go('practice')},
-  due(){const ids=dueIds();if(!ids.length)return;startSession(shuffle(ids),'revision','Revision')},
-  final(){const ids=finalSet();startSession(shuffle(ids),'final','Final revision')},
+  due(d){let ids=shuffle(dueIds());if(!ids.length)return;const n=+d.n;if(n)ids=ids.slice(0,n);startSession(ids,'revision',n?'Revision ('+ids.length+')':'Revision','rev')},
+  final(){const ids=finalSet();startSession(shuffle(ids),'final','Final revision','final')},
   flt(d){const f=S.flt,k=d.k;
     if(['star','wrong','unseen','hy'].includes(k)){f[k]=!f[k];if(k==='wrong'&&f.wrong)f.unseen=false;if(k==='unseen'&&f.unseen)f.wrong=false}
     else{const v=+d.v,a=f[k],j=a.indexOf(v);if(j>=0)a.splice(j,1);else a.push(v)}
     save();const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   fclear(){const o=S.flt.order,c=S.flt.count;S.flt=Object.assign(blank().flt,{order:o,count:c});save();render()},
-  start(){let ids=pool(S.flt);if(S.flt.order==='seq')ids=ids.slice().sort((a,b)=>a[1]-b[1]||a[3]-b[3]);else ids=shuffle(ids);
-    if(S.flt.count)ids=ids.slice(0,S.flt.count);startSession(ids.map(q=>q[0]),'practice','Practice')},
-  pick(d,el){answer(+d.i)},
-  star(){const id=S.sess.ids[S.sess.i],x=S.p[id]||(S.p[id]={a:0,c:0});x.st=!x.st;save();render()},
-  unsure(){const s=S.sess,id=s.ids[s.i],r=s.res[id];if(!r||r.r!=='c')return;undo(id,r.snap,'c');record(id,'u',s.mode);
+  start(){
+    const f=S.flt,key='p:'+JSON.stringify([f.months,f.topics,f.sets,f.subs,f.star,f.wrong,f.unseen,f.hy].map(v=>Array.isArray(v)?v.slice().sort((a,b)=>a-b):v));
+    const fresh=()=>{let ids=pool(f);ids=f.order==='seq'?seqSort(ids):shuffle(ids);if(f.count)ids=ids.slice(0,f.count);startSession(ids.map(q=>q[0]),'practice',scopeLabel(f)+' practice',key)};
+    const old=S.sessions[key];
+    if(unfinished(old))modal(`<b>You already started this</b><div class="mu sm" style="margin-top:6px">${esc(old.title)}: question ${old.i+1} of ${old.ids.length}.</div>`,[{t:'Start over',f:fresh},{t:'Resume',cls:'or',f:()=>openSession(key)}]);
+    else fresh()},
+  readflt(){openRead('flt',scopeLabel(S.flt),JSON.parse(JSON.stringify(S.flt)))},
+  readk(d){openRead(d.k,{due:'Read: due now',wrong:'Read: wrong / unsure',star:'Read: starred'}[d.k])},
+  readmore(){readN+=60;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
+  rstar(d,el){const x=S.p[d.id]||(S.p[d.id]={a:0,c:0});x.st=!x.st;save();el.classList.toggle('on',x.st);toast(x.st?'Starred':'Star removed')},
+  pick(d){answer(+d.i)},
+  star(){const s=cur(),id=s.ids[s.i],x=S.p[id]||(S.p[id]={a:0,c:0});x.st=!x.st;save();render()},
+  unsure(){const s=cur(),id=s.ids[s.i],r=s.res[id];if(!r||r.r!=='c')return;undo(id,r.snap,'c');record(id,'u',s.mode);
     const st=(r.snap?JSON.parse(r.snap).st:false);if(st)S.p[id].st=true;r.r='u';r.snap=null;save();render()},
-  next(){S.sess.i++;save();render();$('#main').scrollTop=0},
-  skip(){S.sess.i++;save();render()},
-  prev(){if(S.sess&&S.sess.i>0){S.sess.i=Math.min(S.sess.i,S.sess.ids.length)-1;save();render()}},
-  again(){const f=S.flt;let ids=pool(f);ids=shuffle(ids);if(f.count)ids=ids.slice(0,f.count);startSession(ids.map(q=>q[0]),'practice','Practice')},
-  home(){S.sess=null;save();go('home')},
+  next(){const s=cur();if(s)moveTo(s.i+1)},
+  skip(){const s=cur();if(s)moveTo(s.i+1)},
+  prev(){const s=cur();if(s&&s.i>0)moveTo(Math.min(s.i,s.ids.length)-1)},
+  jumpgrid(){jumpGrid()},
+  jump(d){closeModal();moveTo(+d.n)},
+  jumpgo(){const s=cur(),v=parseInt(($('#jn')||{}).value);if(!s||!(v>=1&&v<=s.ids.length)){toast('Type a number from 1 to '+(s?s.ids.length:0));return}closeModal();moveTo(v-1)},
+  nextun(){const s=cur();if(!s)return;const n=s.ids.length,from=Math.min(s.i,n-1);
+    for(let k=1;k<=n;k++){const j=(from+k)%n;if(!s.res[s.ids[j]]){closeModal();moveTo(j);return}}toast('All questions answered')},
+  again(){const s=cur();if(s&&s.key&&s.key.startsWith('p:')){delete S.sessions[s.key];S.cur=null}A.start()},
+  home(){const s=cur();if(s&&!unfinished(s))delete S.sessions[s.key];S.cur=null;save();go('home')},
   open(d){openDetail(d.id)},
   weak(d){S.flt=Object.assign(blank().flt,{topics:[+d.t]});save();go('practice')},
+  cfg(d){const c=S.cfg;if(d.k==='auto')c.auto=d.v==='1';else c[d.k]=d.v;save();applyLook();render()},
   bcopy(){toast(copyText(backupText())?'Backup copied. Paste it somewhere safe.':'Could not copy')},
   bshare(){if(window.Android&&Android.shareText)Android.shareText(backupText());else toast(copyText(backupText())?'Backup copied':'Share not available')},
   restore(){const t=($('#rtxt').value||'').trim();let o;
     try{o=JSON.parse(t)}catch(e){toast('That is not a valid backup');return}
     if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
     modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
-      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{S.p=o.state.p;S.days=o.state.days||{};S.cfg=Object.assign(blank().cfg,o.state.cfg||{});S.sess=null;save();toast('Restored');render()}}])},
+      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.cur=st.cur||null;
+        if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
+        save();applyLook();toast('Restored');render()}}])},
   reset(){modal('<b>Delete all progress?</b><div class="mu sm" style="margin-top:6px">This cannot be undone. Make a backup first if unsure.</div>',[{t:'Cancel'},{t:'Delete',cls:'or',f:()=>{const c=S.cfg;S=blank();S.cfg=c;save();toast('Progress reset');render()}}])},
   upd(){if(window.Android)Android.checkUpdate()}
 };
 document.addEventListener('click',e=>{
+  if(autoPending){clearTimeout(autoT);autoPending=false;const fb=$('.fb.ok');if(fb)fb.textContent='✔ Correct'}
   const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a]){A[t.dataset.a](t.dataset,t);return}
   const n=e.target.closest('#tabs button');if(n){go(n.dataset.r)}
 });
+/* swipe left = next, swipe right = previous (question screen only) */
+let sx=0,sy=0,st=0;
+$('#main').addEventListener('touchstart',e=>{const p=e.changedTouches[0];sx=p.clientX;sy=p.clientY;st=Date.now()},{passive:true});
+$('#main').addEventListener('touchend',e=>{
+  if(route()!=='q'||$('#modal').classList.contains('on'))return;const s=cur();if(!s||s.i>=s.ids.length)return;
+  const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;
+  if(Date.now()-st>700||Math.abs(dx)<70||Math.abs(dy)>Math.abs(dx)*0.6)return;
+  if(autoPending){clearTimeout(autoT);autoPending=false}
+  if(dx<0)A.next();else A.prev();
+},{passive:true});
 $('#back').addEventListener('click',()=>{history.length>1?history.back():go('home')});
 $('#gear').addEventListener('click',()=>go('settings'));
 
