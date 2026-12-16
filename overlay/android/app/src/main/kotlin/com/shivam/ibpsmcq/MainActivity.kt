@@ -32,6 +32,7 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     companion object {
         const val REPO = "shivamkumar-ds/ibps-ca-mcq"
+        const val PICK_BACKUP = 4711
     }
 
     private lateinit var web: WebView
@@ -90,6 +91,63 @@ class MainActivity : Activity() {
                     putExtra(Intent.EXTRA_TEXT, text)
                 }
                 startActivity(Intent.createChooser(i, "Share backup"))
+            }
+        }
+
+        /** Saves the backup as a small file and opens the share sheet, so it goes as a document (Telegram, WhatsApp, Drive, email). */
+        @JavascriptInterface
+        fun shareBackupFile(text: String, name: String) {
+            runOnUiThread {
+                try {
+                    val dir = File(cacheDir, "updates/backup")
+                    dir.mkdirs()
+                    dir.listFiles()?.forEach { it.delete() }
+                    val f = File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                    f.writeText(text)
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.updates", f)
+                    val i = Intent(Intent.ACTION_SEND)
+                    i.type = "text/plain"
+                    i.putExtra(Intent.EXTRA_STREAM, uri)
+                    i.clipData = android.content.ClipData.newRawUri("backup", uri)
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(i, "Send backup file"))
+                } catch (e: Exception) {
+                    toast("Could not make the backup file")
+                }
+            }
+        }
+
+        /** Opens the phone's file picker; the chosen backup file comes back in onActivityResult. */
+        @JavascriptInterface
+        fun pickBackupFile() {
+            runOnUiThread {
+                val i = Intent(Intent.ACTION_GET_CONTENT)
+                i.type = "*/*"
+                i.addCategory(Intent.CATEGORY_OPENABLE)
+                try {
+                    startActivityForResult(Intent.createChooser(i, "Choose the backup file"), PICK_BACKUP)
+                } catch (e: Exception) {
+                    toast("No file manager found")
+                }
+            }
+        }
+    }
+
+    /** Reads the backup file the user picked and hands its text to the page, which asks before restoring. */
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_BACKUP) return
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) return
+        thread {
+            val text = try {
+                contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+            runOnUiThread {
+                if (text.isEmpty()) toast("Could not read that file")
+                else web.evaluateJavascript("window.onBackupFile && window.onBackupFile(" + JSONObject.quote(text) + ")", null)
             }
         }
     }

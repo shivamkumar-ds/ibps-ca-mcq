@@ -441,8 +441,12 @@ function settings(){
   <label>Text size</label><div class="chips">${['S','M','L','XL'].map(z=>opt('size',z,{S:'Small',M:'Normal',L:'Large',XL:'Extra large'}[z],c.size===z)).join('')}</div>
   <label>After a correct answer</label><div class="chips">${opt('auto','1','Go to next by itself',c.auto)}${opt('auto','0','Stay until I tap Next',!c.auto)}</div></div>
   <div class="card"><h3>Exam &amp; goal</h3><label for="cfgExam">Exam date</label><input type="date" id="cfgExam" value="${c.exam}"><label for="cfgGoal">Daily goal (questions)</label><input type="number" id="cfgGoal" inputmode="numeric" value="${c.goal}"></div>
-  <div class="card"><h3>Backup &amp; restore</h3><div class="mu sm">Your progress lives only on this phone. Copy a backup now and then, and keep it in WhatsApp or Notes. It includes your resume points.</div>
-  <div class="grid2" style="margin-top:10px"><button class="btn small" data-a="bcopy">Copy backup</button><button class="btn small ghost" data-a="bshare">Share backup</button></div>
+  <div class="card"><h3>Backup &amp; restore</h3><div class="mu sm">Your progress lives only on this phone. The backup has everything: answers, stars, revision and resume points.</div>
+  ${hasFile()?`<button class="btn" style="margin-top:10px" data-a="bfile">📤 Send backup file</button>
+  <div class="mu sm" style="margin-top:6px">Send it to yourself on Telegram, WhatsApp, Drive or email. On the other phone, save the file, then tap Restore from file.</div>
+  <button class="btn or" style="margin-top:10px" data-a="bpick">📥 Restore from file</button>
+  <h3 style="margin-top:16px">Or as text</h3>`:''}
+  <div class="grid2" style="margin-top:10px"><button class="btn small ${hasFile()?'ghost':''}" data-a="bcopy">Copy backup</button><button class="btn small ghost" data-a="bshare">Share as text</button></div>
   <label for="rtxt">Restore: paste a backup here</label><textarea id="rtxt" placeholder="Paste backup text…"></textarea><button class="btn small or" style="margin-top:8px" data-a="restore">Restore from text</button></div>
   <div class="card"><h3>App</h3><div class="mu sm">Questions in this app: ${Q.length.toLocaleString('en-IN')} · Version <span id="ver">${window.Android?Android.version():'web'}</span></div>
   ${window.Android?'<button class="btn small ghost" style="margin-top:8px" data-a="upd">Check for updates</button>':''}</div>
@@ -454,6 +458,7 @@ document.addEventListener('input',e=>{
 });
 /* Backup = progress + resume points, gzip-compressed and written as text ("IBPSZ1:...").
    Compressed it is about 8x shorter, so it fits in one WhatsApp message and pastes reliably. */
+const hasFile=()=>!!(window.Android&&Android.shareBackupFile&&Android.pickBackupFile);
 function backupObj(){
   const ses={};Object.keys(S.sessions).forEach(k=>{const s=S.sessions[k],res={};Object.keys(s.res||{}).forEach(id=>{res[id]={p:s.res[id].p,r:s.res[id].r}});ses[k]=Object.assign({},s,{res})});
   return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,cur:S.cur}};
@@ -492,6 +497,16 @@ function answer(i){
   if(autoPending)autoT=setTimeout(()=>{autoPending=false;const c=cur();if(route()==='q'&&c===s&&s.i===idx&&s.res[id]&&s.res[id].r==='c')A.next()},1300);
 }
 function moveTo(k){const s=cur();if(!s)return;s.i=Math.max(0,Math.min(s.ids.length,k));s.t=Date.now();save();render()}
+async function restoreFrom(t){let o;
+    if(!t){toast('Paste the backup text into the box first');return}
+    try{o=await readBackup(t)}catch(e){
+      modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. Telegram splits text longer than 4,096 characters into several messages, and some keyboards cut long text. Use <b>Send backup file</b> instead: a file never gets cut.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
+    if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
+    modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
+      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.cur=st.cur||null;
+        if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
+        save();applyLook();toast('Restored');render()}}])}
+window.onBackupFile=t=>restoreFrom(String(t||'').trim());
 const A={
   resumek(d){openSession(d.k)},
   dropk(d){const s=S.sessions[d.k];if(!s)return;modal(`<b>Remove this resume point?</b><div class="mu sm" style="margin-top:6px">${esc(s.title)}: question ${s.i+1} of ${s.ids.length}. Your answers stay saved.</div>`,[{t:'Keep'},{t:'Remove',cls:'or',f:()=>{delete S.sessions[d.k];if(S.cur===d.k)S.cur=null;save();render()}}])},
@@ -535,15 +550,9 @@ const A={
   cfg(d){const c=S.cfg;if(d.k==='auto')c.auto=d.v==='1';else c[d.k]=d.v;save();applyLook();render()},
   async bcopy(){const t=await backupText();toast(copyText(t)?'Backup copied ('+t.length.toLocaleString('en-IN')+' characters). Paste it somewhere safe.':'Could not copy')},
   async bshare(){const t=await backupText();if(window.Android&&Android.shareText)Android.shareText(t);else toast(copyText(t)?'Backup copied':'Share not available')},
-  async restore(){const t=($('#rtxt').value||'').trim();let o;
-    if(!t){toast('Paste the backup text into the box first');return}
-    try{o=await readBackup(t)}catch(e){
-      modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. WhatsApp and some keyboards cut very long text. Make a new backup with this version (it is much shorter) and copy the whole message again.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
-    if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
-    modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
-      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.cur=st.cur||null;
-        if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
-        save();applyLook();toast('Restored');render()}}])},
+  async bfile(){const t=await backupText();try{Android.shareBackupFile(t,'IBPS-CA-backup-'+ymd()+'.txt')}catch(e){toast('Could not make the file')}},
+  bpick(){try{Android.pickBackupFile()}catch(e){toast('File picker not available')}},
+  restore(){restoreFrom(($('#rtxt').value||'').trim())},
   reset(){modal('<b>Delete all progress?</b><div class="mu sm" style="margin-top:6px">This cannot be undone. Make a backup first if unsure.</div>',[{t:'Cancel'},{t:'Delete',cls:'or',f:()=>{const c=S.cfg;S=blank();S.cfg=c;save();toast('Progress reset');render()}}])},
   upd(){if(window.Android)Android.checkUpdate()}
 };
