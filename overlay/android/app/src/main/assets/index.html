@@ -108,6 +108,9 @@ label{display:block;font-size:12.5px;color:var(--mu);margin:12px 0 5px;font-weig
 .jgrid button.w{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
 .jgrid button.u{background:var(--unbg);color:var(--un);border-color:var(--un)}
 .jgrid button.cur{outline:3px solid var(--or);outline-offset:1px;font-weight:800}
+.jgrid .jh{grid-column:1/-1;position:sticky;top:-3px;z-index:1;background:var(--card);height:50px;padding:7px 2px 0;border-bottom:1px solid var(--bd);font-size:13.5px;overflow:hidden}
+.jgrid .jh>b{display:block;color:var(--pri);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jgrid .jh>span{display:block;color:var(--mu);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .rd{padding:13px 0;border-bottom:1px solid var(--bd)}.rd:last-child{border:0}
@@ -173,7 +176,17 @@ let S=blank();
   if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blankCfg(),r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{});S.sessions=r.sessions||{}}
   // older versions kept one session in S.sess: keep it as a resume point
   if(S.sess){const s=S.sess;if(s.ids&&s.ids.length){s.key='old';s.title=autoTitle(s.ids,s.title);s.t=s.t||Date.now();S.sessions.old=s;S.cur='old'}delete S.sess}
+  Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));
 })();
+// Topic-wise numbering: RBI 1–5, Banking 6–10, Sports 11–15 ... Answers are kept; you stay on the same question.
+function byTopic(s){
+  if(!s||!s.ids||s.ids.length<2)return s;
+  const curId=s.i<s.ids.length?s.ids[s.i]:undefined;
+  const row=s.ids.map((id,k)=>{const j=BYID.get(id),q=j===undefined?null:Q[j];return {id,k,m:q?q[1]:1e9,t:q?q[4]:1e9}});
+  row.sort((x,y)=>x.m-y.m||x.t-y.t||x.k-y.k);
+  s.ids=row.map(r=>r.id);if(curId!==undefined)s.i=s.ids.indexOf(curId);
+  return s;
+}
 function save(){S.ts=Date.now();const j=JSON.stringify(S);
   try{localStorage.setItem(KEY,j)}catch(e){}
   try{if(window.Android&&Android.saveState)Android.saveState(j)}catch(e){}}
@@ -247,7 +260,7 @@ const cur=()=>S.cur&&S.sessions[S.cur]?S.sessions[S.cur]:null;
 const unfinished=s=>s&&s.ids&&s.ids.length&&s.i<s.ids.length;
 function startSession(ids,mode,title,key){
   if(!ids.length){toast('No questions match');return}
-  S.sessions[key]={key,ids,i:0,mode,title,res:{},t:Date.now()};S.cur=key;save();go('q');
+  S.sessions[key]=byTopic({key,ids,i:0,mode,title,res:{},t:Date.now()});S.cur=key;save();go('q');
 }
 function openSession(key){if(!S.sessions[key])return;S.cur=key;S.sessions[key].t=Date.now();save();go('q')}
 function quick(n){
@@ -377,9 +390,16 @@ function summary(){
 }
 function jumpGrid(){
   const s=cur();if(!s)return;const n=s.ids.length,i=Math.min(s.i,n-1);
-  const cells=s.ids.map((id,k)=>{const r=s.res[id];return `<button class="${r?r.r:''} ${k===i?'cur':''}" data-a="jump" data-n="${k}">${k+1}</button>`}).join('');
+  const cell=(id,k)=>{const r=s.res[id];return `<button class="${r?r.r:''} ${k===i?'cur':''}" data-a="jump" data-n="${k}">${k+1}</button>`};
+  // Group the numbers by topic (numbers stay the same), with done / left counts per topic.
+  const groups=new Map();
+  s.ids.forEach((id,k)=>{const q=Q[BYID.get(id)];const t=q?TOP[q[4]]:'Other';if(!groups.has(t))groups.set(t,[]);groups.get(t).push(k)});
+  const gl=[...groups].map(([t,ks],gi)=>{let d=0,c=0;ks.forEach(k=>{const r=s.res[s.ids[k]];if(r){d++;if(r.r==='c')c++}});
+    const a=ks[0]+1,b=ks[ks.length-1]+1;return {t,ks,gi,d,c,left:ks.length-d,rng:b-a+1===ks.length?(a===b?''+a:a+'–'+b):''}});
+  const cells=gl.length>1?gl.map(g=>`<div class="jh" id="jh${g.gi}"><b>${esc(g.t)}${g.rng?' · '+g.rng:''}</b><span>${g.d}/${g.ks.length} done · ${g.c} correct · <b style="color:var(--or)">${g.left} left</b></span></div>`+g.ks.map(k=>cell(s.ids[k],k)).join('')).join('')
+    :s.ids.map(cell).join('');
   const done=Object.keys(s.res).length;
-  modal(`<b style="color:var(--pri)">Go to question</b><div class="mu sm">${done} of ${n} answered</div>
+  modal(`<b style="color:var(--pri)">Go to question</b><div class="mu sm">${done} of ${n} answered · <b style="color:var(--or)">${n-done} remaining</b></div>
   <div class="row" style="margin-top:10px"><input type="number" id="jn" inputmode="numeric" min="1" max="${n}" placeholder="Number, 1 to ${n}"><button class="btn small" style="flex:0 0 72px" data-a="jumpgo">Go</button></div>
   <button class="btn or small" style="margin-top:8px" data-a="nextun">Next unanswered</button>
   <div class="legend"><span><i style="background:var(--ok)"></i>correct</span><span><i style="background:var(--bad)"></i>wrong</span><span><i style="background:var(--un)"></i>unsure</span><span><i style="background:var(--bd)"></i>not done</span></div>
@@ -540,7 +560,7 @@ async function restoreFrom2(t){let o;
       modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. Telegram splits text longer than 4,096 characters into several messages, and some keyboards cut long text. Use <b>Send backup file</b> instead: a file never gets cut.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
     if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
     modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
-      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.cur=st.cur||null;
+      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));S.cur=st.cur||null;
         if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
         save();applyLook();toast('Restored');render()}}])}
 window.onBackupFile=t=>restoreFrom(String(t||'').trim());
