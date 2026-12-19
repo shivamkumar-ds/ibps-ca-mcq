@@ -18,6 +18,11 @@ html.dark{color-scheme:dark;
   --ok:#6fdc9b;--okbg:#143322;--bad:#ff9a8f;--badbg:#3d1c1a;--un:#f4c867;--unbg:#3a2f14;--banner:#33270f;--star:#5d6782;
   --shadow:rgba(0,0,0,.65);--elev:none;--nav:#1a2030;--pill:#2f3d66
 }
+/* AMOLED black: pure black background so the screen pixels switch off */
+html.dark.amoled{
+  --hdr:#000;--pribtn:#34489a;--bg:#000;--card:#0c0c0c;--bd:#262626;--soft:#1a1d26;--track:#222;
+  --okbg:#0b2216;--badbg:#2a0f0e;--unbg:#261d07;--banner:#201806;--star:#4a4f5c;--nav:#000;--pill:#1f2840;--shadow:rgba(0,0,0,.85)
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overscroll-behavior:none}
 body{font-family:Roboto,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.45;overflow:hidden;
@@ -165,7 +170,7 @@ const dnum=(s)=>{let y,m,d;if(!s){const t=new Date();y=t.getFullYear();m=t.getMo
 const fromDnum=n=>new Date(n*864e5).toISOString().slice(0,10);
 
 /* ---------- state (progress is keyed by question id, so adding a new month never loses anything) ---------- */
-function blankCfg(){return{exam:'2026-12-27',goal:300,theme:'system',size:'M',auto:true}}
+function blankCfg(){return{exam:'2026-12-27',goal:300,theme:'light',size:'M',auto:true}}
 function blank(){return{v:2,p:{},days:{},cfg:blankCfg(),flt:{months:[],topics:[],sets:[],subs:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sessions:{},cur:null}}
 let S=blank();
 (function(){
@@ -195,17 +200,19 @@ window.addEventListener('pagehide',save);document.addEventListener('visibilitych
 /* ---------- look: theme + text size ---------- */
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
 function applyLook(){
-  const dark=S.cfg.theme==='dark'||(S.cfg.theme==='system'&&mq&&mq.matches);
-  document.documentElement.classList.toggle('dark',!!dark);
+  // "Same as phone" was removed: keep whatever the phone showed, once
+  if(S.cfg.theme!=='light'&&S.cfg.theme!=='dark'&&S.cfg.theme!=='amoled'){S.cfg.theme=mq&&mq.matches?'dark':'light';save()}
+  const t=S.cfg.theme;
+  document.documentElement.classList.toggle('dark',t==='dark'||t==='amoled');
+  document.documentElement.classList.toggle('amoled',t==='amoled');
   document.documentElement.style.setProperty('--z',ZOOM[S.cfg.size]||1);
   bars();
 }
 function bars(){   // status bar = header colour, navigation bar = bottom bar (or page) colour
   if(!(window.Android&&Android.setBars))return;
-  const dark=document.documentElement.classList.contains('dark'),full=['q','read'].includes((location.hash||'').slice(1));
-  try{Android.setBars(dark?'#151b2e':'#1B2A6B',full?(dark?'#0e121c':'#F3F5FA'):(dark?'#1a2030':'#FFFFFF'),!dark)}catch(e){}
+  const cl=document.documentElement.classList,dark=cl.contains('dark'),am=cl.contains('amoled'),full=['q','read'].includes((location.hash||'').slice(1));
+  try{Android.setBars(am?'#000000':dark?'#151b2e':'#1B2A6B',am?'#000000':full?(dark?'#0e121c':'#F3F5FA'):(dark?'#1a2030':'#FFFFFF'),!dark)}catch(e){}
 }
-if(mq&&mq.addEventListener)mq.addEventListener('change',applyLook);
 applyLook();
 
 /* ---------- scheduling & recording ---------- */
@@ -493,7 +500,7 @@ function stats(){
 function opt(kind,val,label,on){return `<button class="chip ${on?'on':''}" data-a="cfg" data-k="${kind}" data-v="${val}">${label}</button>`}
 function settings(){
   const c=S.cfg;
-  return `<div class="card"><h3>Look</h3><label>Theme</label><div class="chips">${opt('theme','system','Same as phone',c.theme==='system')}${opt('theme','light','Light',c.theme==='light')}${opt('theme','dark','Dark',c.theme==='dark')}</div>
+  return `<div class="card"><h3>Look</h3><label>Theme</label><div class="chips">${opt('theme','light','Light',c.theme==='light')}${opt('theme','dark','Dark',c.theme==='dark')}${opt('theme','amoled','AMOLED black',c.theme==='amoled')}</div>
   <label>Text size</label><div class="chips">${['S','M','L','XL'].map(z=>opt('size',z,{S:'Small',M:'Normal',L:'Large',XL:'Extra large'}[z],c.size===z)).join('')}</div>
   <label>After a correct answer</label><div class="chips">${opt('auto','1','Go to next by itself',c.auto)}${opt('auto','0','Stay until I tap Next',!c.auto)}</div></div>
   <div class="card"><h3>Exam &amp; goal</h3><label for="cfgExam">Exam date</label><input type="date" id="cfgExam" value="${c.exam}"><label for="cfgGoal">Daily goal (questions)</label><input type="number" id="cfgGoal" inputmode="numeric" value="${c.goal}"></div>
