@@ -173,7 +173,7 @@ html.dark .st.m{background:#2c2250;color:#cdb8ff}
 (function(){
 'use strict';
 const B=window.BANK, Q=B.q, MON=B.months, TOP=B.topics, SUB=B.subtopics||[];
-const TS=window.TESTS||{mocks:[],sets:[],periods:[]};          // mock tests + practice sets (tests.js)
+const TS=window.TESTS||{mocks:[],mp:[],periods:[],groups:[]};   // 30 mock tests + Most Probable 4 x 150 (tests.js)
 const monLabel=m=>(+m===0||+m===13)?MON[m]:MON[m].slice(0,3);          // "Static GK" / "Mock Archive" stay whole, months shortened
 const subOf=q=>(q[10]!=null&&q[10]>=0)?SUB[q[10]]:'';
 const SETNAME=['Core (Jun–Nov)','Filler (Feb–May)','Static GK','Oliveboard capsule','Mock archive'];
@@ -195,7 +195,7 @@ const dnum=(s)=>{let y,m,d;if(!s){const t=new Date();y=t.getFullYear();m=t.getMo
 const fromDnum=n=>new Date(n*864e5).toISOString().slice(0,10);
 
 /* ---------- state (progress is keyed by question id, so adding a new month never loses anything) ---------- */
-function blankCfg(){return{exam:'2026-12-27',goal:300,theme:'light',size:'M',auto:true,setTimer:true}}
+function blankCfg(){return{exam:'2026-12-27',goal:300,theme:'light',size:'M',auto:true}}
 function blank(){return{v:2,p:{},days:{},cfg:blankCfg(),flt:{months:[],topics:[],sets:[],subs:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sessions:{},tests:{},cur:null}}
 let S=blank();
 (function(){
@@ -206,12 +206,23 @@ let S=blank();
   if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blankCfg(),r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{});S.sessions=r.sessions||{};S.tests=r.tests||{}}
   // older versions kept one session in S.sess: keep it as a resume point
   if(S.sess){const s=S.sess;if(s.ids&&s.ids.length){s.key='old';s.title=autoTitle(s.ids,s.title);s.t=s.t||Date.now();S.sessions.old=s;S.cur='old'}delete S.sess}
-  Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));
+  tidy();
   clearPracticed();
 })();
+// After a new bank: drop questions that no longer exist from sessions (progress of removed ids is simply ignored),
+// and clear test attempts made with the old 49 mocks / 100 practice sets (tv = tests version).
+function tidy(){
+  Object.keys(S.sessions).forEach(k=>{const s=S.sessions[k];if(!s||!s.ids){delete S.sessions[k];return}
+    if(s.ids.some(id=>!BYID.has(id))){const curId=s.ids[s.i];s.ids=s.ids.filter(id=>BYID.has(id));
+      Object.keys(s.res||{}).forEach(id=>{if(!BYID.has(id))delete s.res[id]});
+      const j=s.ids.indexOf(curId);s.i=j>=0?j:Math.min(s.i,s.ids.length)}
+    if(!s.ids.length){delete S.sessions[k];if(S.cur===k)S.cur=null;return}
+    byTopic(s)});
+  if(S.tv!==2){S.tests={};S.tv=2}
+}
 // Topic-wise numbering: RBI 1–5, Banking 6–10, Sports 11–15 ... Answers are kept; you stay on the same question.
 function byTopic(s){
-  if(!s||!s.ids||s.ids.length<2)return s;
+  if(!s||!s.ids||s.ids.length<2||String(s.key||'').startsWith('mp:'))return s;   // Most Probable keeps its own order
   const curId=s.i<s.ids.length?s.ids[s.i]:undefined;
   const row=s.ids.map((id,k)=>{const j=BYID.get(id),q=j===undefined?null:Q[j];return {id,k,m:q?q[1]:1e9,t:q?q[4]:1e9}});
   row.sort((x,y)=>x.m-y.m||x.t-y.t||x.k-y.k);
@@ -325,7 +336,7 @@ function resumeList(){
 }
 
 /* ---------- router ---------- */
-const TITLES={home:'IBPS Clerk Mains · CA MCQ',practice:'Practice',q:'Practice',read:'Read mode',revise:'Revision',search:'Search',stats:'Stats',settings:'Settings',mocks:'Mock Tests',sets:'Practice Sets',ti:'Test',tx:'Test',tr:'Result',trv:'Review'};
+const TITLES={home:'IBPS Clerk Mains · CA MCQ',practice:'Practice',q:'Practice',read:'Read mode',revise:'Revision',search:'Search',stats:'Stats',settings:'Settings',mocks:'Mock Tests',mp:'Most Probable',mps:'Most Probable',ti:'Test',tx:'Test',tr:'Result',trv:'Review'};
 const FULLT=['tx','ti','tr','trv'];
 function route(){let h=(location.hash||'').slice(1);if(!TITLES[h])h='home';return h}
 function go(h){if(location.hash==='#'+h){render()}else location.hash=h}
@@ -335,12 +346,12 @@ function render(){
   const r=route();
   if(r!=='tx')finalizeExpired();
   const s=cur();
-  $('#title').textContent=r==='q'&&s?s.title:r==='read'&&readSrc?readSrc.title:FULLT.includes(r)?tTitle(r):TITLES[r];
-  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===(({q:'practice',read:'practice',mocks:'home',sets:'home'})[r]||r)));
+  $('#title').textContent=r==='q'&&s?s.title:r==='read'&&readSrc?readSrc.title:FULLT.includes(r)?tTitle(r):r==='mps'?mpTitle():TITLES[r];
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===(({q:'practice',read:'practice',mocks:'home',mp:'home',mps:'home'})[r]||r)));
   const full=r==='q'||r==='read'||FULLT.includes(r);
-  $('#back').style.display=(full||r==='settings'||r==='mocks'||r==='sets')?'block':'none';
+  $('#back').style.display=(full||r==='settings'||r==='mocks'||r==='mp'||r==='mps')?'block':'none';
   $('#tabs').style.display=full?'none':'flex';bars();
-  const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings,mocks:()=>tlist('m'),sets:()=>tlist('s'),ti:tiview,tx:txview,tr:trview,trv:trev})[r]();
+  const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings,mocks:()=>tlist('m'),mp:mplist,mps:mpview,ti:tiview,tx:txview,tr:trview,trv:trev})[r]();
   m.scrollTop=0;if(r==='search'){bindSearch()}
   if(r==='tx')startTimer();
   if(expiredNote){toast(expiredNote);expiredNote=''}
@@ -542,7 +553,6 @@ function settings(){
   <label>Text size</label><div class="chips">${['S','M','L','XL'].map(z=>opt('size',z,{S:'Small',M:'Normal',L:'Large',XL:'Extra large'}[z],c.size===z)).join('')}</div>
   <label>After a correct answer</label><div class="chips">${opt('auto','1','Go to next by itself',c.auto)}${opt('auto','0','Stay until I tap Next',!c.auto)}</div></div>
   <div class="card"><h3>Exam &amp; goal</h3><label for="cfgExam">Exam date</label><input type="date" id="cfgExam" value="${c.exam}"><label for="cfgGoal">Daily goal (questions)</label><input type="number" id="cfgGoal" inputmode="numeric" value="${c.goal}"></div>
-  <div class="card"><h3>Practice sets</h3><label>Timer (20 min) for practice sets</label><div class="chips">${opt('setTimer','1','On',c.setTimer!==false)}${opt('setTimer','0','Off',c.setTimer===false)}</div><div class="mu sm" style="margin-top:6px">Mock tests always run on the 20-minute timer.</div></div>
   <div class="card"><h3>Backup &amp; restore</h3><div class="mu sm">Your progress lives only on this phone. The backup has everything: answers, stars, revision and resume points.</div>
   ${hasFile()?`<button class="btn" style="margin-top:10px" data-a="bfile">${ic('upload')} Send backup file</button>
   <div class="mu sm" style="margin-top:6px">Send it to yourself on Telegram, WhatsApp, Drive or email. On the other phone, save the file, then tap Restore from file.</div>
@@ -563,7 +573,7 @@ document.addEventListener('input',e=>{
 const hasFile=()=>!!(window.Android&&Android.shareBackupFile&&Android.pickBackupFile);
 function backupObj(){
   const ses={};Object.keys(S.sessions).forEach(k=>{const s=S.sessions[k],res={};Object.keys(s.res||{}).forEach(id=>{res[id]={p:s.res[id].p,r:s.res[id].r}});ses[k]=Object.assign({},s,{res})});
-  return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,tests:S.tests,cur:S.cur}};
+  return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,tests:S.tests,tv:S.tv,cur:S.cur}};
 }
 const ZTAG='IBPSZ1:';
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
@@ -590,17 +600,20 @@ function copyText(t){if(window.Android&&Android.copyText){Android.copyText(t);re
   try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
 
 let T=null,RV=null,II=null;
-/* ---------- TESTS: 49 mock tests (IBPS pattern) and 100 practice sets ----------
+/* ---------- TESTS: 30 GA mocks (40 Q, 50 marks, 20 min) and Most Probable test chunks (Q1–40, 41–80, 81–120, 121–150) ----------
    A test = a list of question ids (+ section / marks / period) from tests.js; the question itself comes from the bank.
    An attempt in progress is saved with its START TIME, so the countdown stays right in the background and after the app
    was closed. Answers are saved on every tap. When time is over the test is submitted by itself (even on the next launch). */
 const NEG=.25;                                          // negative marking = 1/4 of that question's marks
-const TKINDS={m:{list:TS.mocks,label:'Mock Test',noun:'mock'},s:{list:TS.sets,label:'Practice Set',noun:'set'}};
+const MPC=40;                                           // Most Probable test chunk size
+const MPL=[];(TS.mp||[]).forEach(st=>{for(let c=0;c*MPC<st.q.length;c++){const a=c*MPC,b=Math.min(st.q.length,a+MPC),q=st.q.slice(a,b);
+  MPL.push({n:st.n*10+c+1,set:st.n,a,b,t:'Most Probable '+st.n+' · Q'+(a+1)+'–'+b,d:20,m:Math.round(q.reduce((x,r)=>x+r[2],0)*100)/100,q})}});
+const TKINDS={m:{list:TS.mocks||[],label:'Mock Test',noun:'mock'},p:{list:MPL,label:'Most Probable test',noun:'test'}};
 const TPER=TS.periods||[],SECN=['A','B'];
 const tkey=(k,n)=>k+n;
 const tdef=(k,n)=>(TKINDS[k]?TKINDS[k].list:[]).find(t=>t.n===n);
 const trec=(k,n)=>S.tests[tkey(k,n)]||(S.tests[tkey(k,n)]={runs:[],run:null});
-const fm=x=>String(Math.round(x*100)/100);
+const fm=x=>String(Math.round(x*10000)/10000);    // 1.25 / 0.3125 / 10.9375 shown exactly
 const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
 const left=run=>run.t0+run.dur*60000-Date.now();
 const dShort=ts=>{const d=new Date(ts);return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]};
@@ -640,8 +653,7 @@ function finalizeExpired(){
 }
 function tStart(k,n){
   const d=tdef(k,n);if(!d)return;
-  const timed=k==='m'||S.cfg.setTimer!==false;
-  trec(k,n).run={t0:Date.now(),dur:timed?d.d:0,ans:{},mk:{},vis:{0:1},i:0};
+  trec(k,n).run={t0:Date.now(),dur:d.d||20,ans:{},mk:{},vis:{0:1},i:0};
   T={k,n};save();go('tx');
 }
 const curRun=()=>{const r=T&&S.tests[tkey(T.k,T.n)];return r&&r.run};
@@ -654,7 +666,7 @@ function tStatus(k,t){
 }
 function testResume(){
   const out=[];
-  ['m','s'].forEach(k=>TKINDS[k].list.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.run)out.push({k,t,run:r.run})}));
+  ['m','p'].forEach(k=>TKINDS[k].list.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.run)out.push({k,t,run:r.run})}));
   if(!out.length)return '';
   return `<div class="card" style="border:2px solid var(--or)"><h3>${ic('play')} Test in progress</h3>${out.map(o=>`<div class="sess"><div class="t"><b>${esc(o.t.t)}</b><div class="mu sm">${Object.keys(o.run.ans).length} of ${o.t.q.length} answered · ${o.run.dur?mmss(left(o.run))+' left':'untimed'}</div></div><button class="btn or small" style="width:auto;padding:9px 16px" data-a="topen" data-k="${o.k}" data-n="${o.t.n}">Resume</button></div>`).join('')}</div>`;
 }
@@ -662,7 +674,9 @@ function testTiles(){
   const tile=(k,go,ttl)=>{const L=TKINDS[k].list;if(!L.length)return '';
     let done=0,best=0;L.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.runs.length){done++;best=Math.max(best,...r.runs.map(a=>a.sc))}});
     return `<div class="card tile" data-a="${go}"><b>${ttl} (${L.length})</b><div class="mu sm">${done?done+' done · best '+fm(best)+' / '+L[0].m:'Not started'}</div></div>`};
-  const h=tile('m','gomocks','Mock Tests')+tile('s','gosets','Practice Sets');
+  let h=tile('m','gomocks','Mock Tests');
+  if((TS.mp||[]).length){const ids=[].concat(...TS.mp.map(st=>st.q.map(r=>r[0]))),x=mpStat(ids);
+    h+=`<div class="card tile" data-a="gomp"><b>Most Probable (${TS.mp.length} × ${TS.mp[0].q.length})</b><div class="mu sm">${x.d?x.d+' / '+ids.length+' done · '+pct(x.c,x.d)+'% right':'Not started'}</div></div>`}
   return h?`<div class="grid2 tiles">${h}</div>`:'';
 }
 
@@ -690,11 +704,11 @@ function tiview(){
   const m2=d.q.find(x=>x[1]===0);
   let h=`<div class="card"><h3>${esc(d.t)}</h3>
    <div class="grid2 sm" style="margin-bottom:8px"><div>Questions: <b>${d.q.length}</b></div><div>Marks: <b>${d.m}</b></div><div>Time: <b>${d.d} min</b></div><div>Negative: <b>1/4 of marks</b></div></div>
-   <ul class="ins">${nA&&nB?`<li><b>Section A</b>: Q1 to Q${nA}, ${m2?m2[2]:2} marks each</li><li><b>Section B</b>: Q${nA+1} to Q${nA+nB}, 1 mark each</li>`:`<li>All ${d.q.length} questions are 1 mark each</li>`}
-   <li>Every wrong answer costs 1/4 of that question's marks (${nA&&nB?'0.5 for Section A, 0.25 for Section B':'0.25'}). Unattempted = 0.</li>
+   <ul class="ins">${nA&&nB?`<li><b>Section A</b>: Q1 to Q${nA}, ${m2?m2[2]:2} marks each</li><li><b>Section B</b>: Q${nA+1} to Q${nA+nB}, 1 mark each</li>`:`<li>All ${d.q.length} questions carry <b>${fm(d.q[0][2])} marks</b> each (total ${fm(d.m)}).</li>`}
+   <li>Every wrong answer costs <b>−${fm(d.q[0][2]*NEG)}</b> (1/4 of the question's marks). Unattempted = 0.</li>
+   <li>Timer: <b>${d.d} minutes</b>. Red in the last 2 minutes; submitted by itself at 0:00.</li>
    <li>No answers or explanations during the test. Results and review come after you submit.</li>
    <li>The countdown keeps running even if you leave the app. If time is over, the test is submitted by itself.</li></ul>`;
-  if(!isM)h+=`<label>Timer</label><div class="chips">${opt('setTimer','1','Timer on (20 min)',S.cfg.setTimer!==false)}${opt('setTimer','0','Timer off',S.cfg.setTimer===false)}</div>`;
   h+=`<button class="btn or" style="margin-top:14px" data-a="tstart">${ic('play')} Start test</button></div>`;
   if(r.runs.length)h+=`<div class="card"><h3>Previous attempts</h3>${r.runs.map((a,i)=>`<div class="sess" data-a="tres" data-i="${i}" style="cursor:pointer"><div class="t"><b>Attempt ${i+1}: ${fm(a.sc)} / ${d.m}</b><div class="mu sm">${dTime(a.t1)} · ${a.c} correct · ${a.w} wrong · ${mmss(a.sec*1000)}</div></div><span class="mu">›</span></div>`).reverse().join('')}</div>`;
   return h;
@@ -778,6 +792,52 @@ function trview(){
   return h;
 }
 
+/* ---------- Most Probable: 4 sets x 150 (learn mode + timed tests of 40) ---------- */
+let MPS=1,MPF={t:-1,w:false};
+const mpSet=n=>(TS.mp||[]).find(st=>st.n===n);
+const mpTitle=()=>{const st=mpSet(MPS);return st?st.t.replace(/^Most Probable\s*[–-]\s*/,'MP '+st.n+' · '):'Most Probable'};
+const lastWrong=id=>{const x=S.p[id];return !!(x&&x.a&&x.l!=='c')};
+function mpStat(ids){let d=0,c=0,w=0;ids.forEach(id=>{const x=S.p[id];if(x&&x.a){d++;if(x.l==='c')c++;else w++}});return {d,c,w}}
+function mpBar(x,n){return `<div class="bar" style="margin-top:8px;display:flex;overflow:hidden"><i style="width:${n?x.c*100/n:0}%;background:var(--ok);border-radius:0"></i><i style="width:${n?x.w*100/n:0}%;background:var(--bad);border-radius:0"></i></div>`}
+function mplist(){
+  const L=TS.mp||[];if(!L.length)return '<div class="card mu">No Most Probable sets in this build.</div>';
+  let h=`<div class="card mu sm">The questions most likely to come, ${L[0].q.length} per set, grouped by topic. <b>Learn</b> shows the answer right after each tap. <b>Test</b> is 40 questions in 20 minutes, marked like the exam (1.25 each, −0.3125 for a wrong answer).</div>`;
+  h+=L.map(st=>{const ids=st.q.map(r=>r[0]),x=mpStat(ids),tests=MPL.filter(t=>t.set===st.n),tdone=tests.filter(t=>{const r=S.tests[tkey('p',t.n)];return r&&r.runs.length}).length;
+    return `<div class="card tile" data-a="mpopen" data-n="${st.n}"><div class="row" style="align-items:baseline"><b>${esc(mpTitleOf(st))}</b><span class="sm" style="text-align:right;white-space:nowrap"><b>${x.d}</b> / ${ids.length}</span></div>
+      <div class="mu sm" style="margin-top:4px">${esc(st.cv)}</div>${mpBar(x,ids.length)}
+      <div class="mu sm" style="margin-top:6px">${x.d?pct(x.c,x.d)+'% right · '+x.w+' wrong':'Not started'} · tests ${tdone}/${tests.length} done</div></div>`}).join('');
+  return h;
+}
+const mpTitleOf=st=>st.t.replace(/^Most Probable\s*[–-]\s*/,'Set '+st.n+': ');
+function mpIds(st){
+  return st.q.map(r=>r[0]).filter(id=>{if(!BYID.has(id))return false;const q=Q[BYID.get(id)];
+    return (MPF.t<0||q[4]===MPF.t)&&(!MPF.w||lastWrong(id))});
+}
+function mpview(){
+  const st=mpSet(MPS);if(!st){location.replace('#mp');return ''}
+  const all=st.q.map(r=>r[0]).filter(id=>BYID.has(id)),x=mpStat(all);
+  const tops=[];all.forEach(id=>{const t=Q[BYID.get(id)][4];if(!tops.includes(t))tops.push(t)});
+  const ids=mpIds(st),nw=all.filter(lastWrong).length;
+  const tc=t=>{const n=all.filter(id=>Q[BYID.get(id)][4]===t).length;return `<button class="chip ${MPF.t===t?'on':''}" data-a="mpt" data-t="${t}">${esc(TOP[t])} ${n}</button>`};
+  let h=`<div class="card"><div class="row" style="align-items:baseline"><b>${esc(mpTitleOf(st))}</b><span class="sm" style="text-align:right;white-space:nowrap"><b>${x.d}</b> / ${all.length} done</span></div>
+    <div class="mu sm" style="margin-top:4px">${esc(st.cv)}</div>${mpBar(x,all.length)}
+    <div class="mu sm" style="margin-top:6px">${x.d?pct(x.c,x.d)+'% right · '+x.w+' wrong (last answer)':'Not started'}</div></div>`;
+  h+=`<div class="card"><h3>Learn mode</h3><div class="mu sm">Answer and explanation right after each tap. No timer.</div>
+    <label>Topic</label><div class="chips"><button class="chip ${MPF.t<0?'on':''}" data-a="mpt" data-t="-1">All ${all.length}</button>${tops.map(tc).join('')}</div>
+    <div class="chips" style="margin-top:8px"><button class="chip ${MPF.w?'on':''}" data-a="mpw">${MPF.w?'✓ ':''}Show only wrong ${nw}</button></div>
+    <button class="btn or ${ids.length?'':'dis'}" style="margin-top:12px" data-a="mplearn">${ic('play')} Learn ${ids.length} question${ids.length===1?'':'s'}</button></div>`;
+  h+=`<div class="card" style="padding:4px 14px 8px"><h3 style="margin-top:10px">Test mode · 20 min each</h3>`+MPL.filter(t=>t.set===st.n).map(t=>{const s2=tStatus('p',t);
+    return `<div class="sess"><div class="t"><b>Q${t.a+1}–${t.b}</b> <span class="mu sm">(${t.q.length} Q · ${fm(t.m)} marks)</span><div class="sm ${s2.cls==='ok'?'':'mu'}" style="${s2.cls==='ok'?'color:var(--ok);font-weight:600':s2.cls==='or'?'color:var(--or);font-weight:600':''}">${esc(s2.txt)}</div></div><button class="btn ${s2.btn==='Resume'?'or':'ghost'} small" style="width:auto;padding:8px 16px;min-height:40px" data-a="topen" data-k="p" data-n="${t.n}">${s2.btn}</button></div>`}).join('')+'</div>';
+  return h;
+}
+function mpLearn(){
+  const st=mpSet(MPS);if(!st)return;const ids=mpIds(st);if(!ids.length){toast('No questions match');return}
+  const key='mp:'+st.n+':'+MPF.t+':'+(MPF.w?1:0),title='MP '+st.n+(MPF.t>=0?' · '+TOP[MPF.t]:'')+(MPF.w?' · wrong':'')+' · learn';
+  const fresh=()=>startSession(ids,'practice',title,key),old=S.sessions[key];
+  if(unfinished(old)&&!MPF.w)modal(`<b>You already started this</b><div class="mu sm" style="margin-top:6px">${esc(old.title)}: question ${old.i+1} of ${old.ids.length}.</div>`,[{t:'Start over',f:fresh},{t:'Resume',cls:'or',f:()=>openSession(key)}]);
+  else fresh();
+}
+
 /* review */
 let RF='all';
 function trev(){
@@ -816,7 +876,7 @@ async function restoreFrom2(t){let o;
       modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. Telegram splits text longer than 4,096 characters into several messages, and some keyboards cut long text. Use <b>Send backup file</b> instead: a file never gets cut.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
     if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
     modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
-      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;clearPracticed();S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.tests=st.tests||S.tests||{};Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));S.cur=st.cur||null;
+      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;clearPracticed();S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.tests=st.tv===2?(st.tests||{}):S.tests;Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));S.cur=st.cur||null;
         if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
         save();applyLook();toast('Restored');render()}}])}
 window.onBackupFile=t=>restoreFrom(String(t||'').trim());
@@ -862,7 +922,7 @@ const A={
   home(){const s=cur();if(s&&!unfinished(s))delete S.sessions[s.key];S.cur=null;save();go('home')},
   open(d){openDetail(d.id)},
   weak(d){S.flt=Object.assign(blank().flt,{topics:[+d.t]});save();go('practice')},
-  cfg(d){const c=S.cfg;if(d.k==='auto')c.auto=d.v==='1';else if(d.k==='setTimer')c.setTimer=d.v==='1';else c[d.k]=d.v;save();applyLook();render()},
+  cfg(d){const c=S.cfg;if(d.k==='auto')c.auto=d.v==='1';else c[d.k]=d.v;save();applyLook();render()},
   async bcopy(){const t=await backupText();toast(copyText(t)?'Backup copied ('+t.length.toLocaleString('en-IN')+' characters). Paste it somewhere safe.':'Could not copy')},
   async bshare(){const t=await backupText();if(window.Android&&Android.shareText)Android.shareText(t);else toast(copyText(t)?'Backup copied':'Share not available')},
   async bfile(){const t=await backupText();try{Android.shareBackupFile(t,'IBPS-CA-backup-'+ymd()+'.txt')}catch(e){toast('Could not make the file')}},
@@ -870,7 +930,11 @@ const A={
   restore(){restoreFrom(($('#rtxt').value||'').trim())},
   reset(){modal('<b>Delete all progress?</b><div class="mu sm" style="margin-top:6px">This cannot be undone. Make a backup first if unsure.</div>',[{t:'Cancel'},{t:'Delete',cls:'or',f:()=>{const c=S.cfg;S=blank();S.cfg=c;save();toast('Progress reset');render()}}])},
   upd(){if(window.Android)Android.checkUpdate()},
-  gomocks(){go('mocks')},gosets(){go('sets')},
+  gomocks(){go('mocks')},gomp(){go('mp')},
+  mpopen(d){MPS=+d.n;MPF={t:-1,w:false};go('mps')},
+  mpt(d){MPF.t=+d.t;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
+  mpw(){MPF.w=!MPF.w;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
+  mplearn(){mpLearn()},
   topen(d){const k=d.k,n=+d.n,r=S.tests[tkey(k,n)];T={k,n};II={k,n};if(r&&r.run)go('tx');else go('ti')},
   tstart(){if(II)tStart(II.k,II.n)},
   tpick(d){const run=curRun();if(!run)return;run.ans[run.i]=+d.i;save();$$('#main .opt').forEach((b,j)=>b.classList.toggle('sel',j===+d.i))},
@@ -882,7 +946,7 @@ const A={
   tjump(d){closeModal();tMove(+d.n)},
   tres(d){if(!II)return;RV={k:II.k,n:II.n,a:+d.i};RF='all';go('tr')},
   tagain(){if(RV)tStart(RV.k,RV.n)},
-  tlistback(){go(RV&&RV.k==='s'?'sets':'mocks')},
+  tlistback(){if(RV&&RV.k==='p'){MPS=Math.floor(RV.n/10);go('mps')}else go('mocks')},
   trev(){go('trv')},
   rfilt(d){RF=d.v;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   rstarwrong(){const c=ctxAtt();if(!c)return;let n=0;c.d.q.forEach((qd,i)=>{const q=qOf(qd),a=c.att.ans[i];if(q&&a>=0&&a!==q[7]){const x=S.p[qd[0]]||(S.p[qd[0]]={a:0,c:0});if(!x.st){x.st=true;n++}}});save();toast(n?n+' questions starred':'Already starred');const y=$('#main').scrollTop;render();$('#main').scrollTop=y},

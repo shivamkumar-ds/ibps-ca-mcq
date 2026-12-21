@@ -1,6 +1,6 @@
 # IBPS CA MCQ
 
-Offline IBPS Clerk current-affairs MCQ practice app (9,772 questions, Feb–Nov 2026 + static GK + Oliveboard capsule + Mock Archive), 49 timed Mock Tests and 100 Practice Sets.
+Offline IBPS Clerk current-affairs MCQ practice app (bank v8: 9,663 questions, Feb–Dec 2026 + static GK + Oliveboard capsule + Mock Archive), 30 timed GA Mock Tests and Most Probable (4 sets × 150).
 
 - `overlay/android/app/src/main/assets/index.html` is the whole app (shown in a WebView).
 - `overlay/android/app/src/main/assets/data.js` holds the question bank.
@@ -15,17 +15,18 @@ Repo name must be `ibps-ca-mcq` under `shivamkumar-ds` (it is hard-coded as `REP
 
 All question files live in `overlay/android/app/src/main/assets/questions/`. Each one is `{"meta": {...}, "mcqs": [...]}`.
 
-- On every build, `tool/make_data.py` merges every `.json` in that folder by `id` into `assets/data.js`.
+- `tool/make_data.py` merges every `.json` in that folder by `id` into `assets/data.js` (run it before uploading; `data.js` is what the app reads). Old files listed in `SUPERSEDED` in that script are skipped.
 - To add December or another bank, upload its JSON into that folder. No other change is needed.
 - `set` can be `core`, `filler` or `static`. `subtopic` can be a string or null, and the app shows a Subtopic filter for it.
 - Keep the ids stable. Progress on the phone is saved by `id`, so it is kept across updates.
 
 
-## Mock tests and practice sets
+## Mock tests and Most Probable
 Put the test files in `overlay/android/app/src/main/assets/tests/`:
-- Mocks: `{meta, mocks:[{mock_no,title,duration_minutes,total_marks,questions:[...]}]}` (Section A/B, 2 or 1 marks).
-- Practice sets: `{meta, sets:[{set_no,title,duration_minutes,total_marks,questions:[...]}]}` (all 1 mark).
+- Mocks: `IBPS_Clerk_Mains_30_GA_Mocks.json` = `{meta, mocks:[{mock_no,title,duration_minutes,total_marks,questions:[...]}]}`. 40 Q, 50 marks, 20 min, 1.25 marks each (no 2-mark section any more).
+- Most Probable: `IBPS_Clerk_Most_Probable_4x150.json` = `{meta, sets:[{set_no,title,covers,questions:[...]}]}`. In the app: Learn mode (answer after each tap, topic filter, only wrong) and Test mode in chunks of 40 (Q1–40, 41–80, 81–120, 121–150), 20 min each.
 
 `tool/make_data.py` checks that every question id exists in the bank and writes `assets/tests.js` (ids only, no duplicate text).
-Negative marking is 1/4 of the question's marks. The timer is based on the saved start time, so it stays right in the background,
-and an attempt in progress is resumed (or auto-submitted if time ran out) when the app is reopened. Answered questions also update the normal progress by id.
+Score = marks of correct − 1/4 × marks of wrong (−0.3125 per wrong). The timer is based on the saved start time, so it stays right in the
+background, and an attempt in progress is resumed (or auto-submitted if time ran out) when the app is reopened. Answered questions also
+update the normal progress by id (a wrong answer goes into revision).

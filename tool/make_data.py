@@ -6,9 +6,11 @@ Question files look like {"meta": {...}, "mcqs": [...]}. Questions are merged by
 same id, the file that comes later in name order wins. Progress in the app is saved by id, so adding a new file
 (e.g. December) never loses anything.
 
-Test files (assets/tests/) hold mock tests {"mocks": [...]} and practice sets {"sets": [...]}. Every question in
-them must already exist in the question bank (same id); the app looks the question up by id, so the test file
-only needs to list which ids go in which test, with their section / marks / period.
+Test files (assets/tests/) hold mock tests {"mocks": [...]} and Most Probable sets {"sets": [...]}. Every question
+in them must already exist in the question bank (same id); the app looks the question up by id, so the test file
+only needs to list which ids go in which test, with their marks / period / static group.
+
+Files in SUPERSEDED are old versions that a newer file replaces; they are skipped even if still in the folder.
 
 Run from the repo root:  python3 tool/make_data.py
 """
@@ -25,12 +27,18 @@ PERIODS = ['Static', 'Nov-Dec', 'Sep-Oct', 'Jun-Aug', 'Feb-May']
 SECTIONS = ['A', 'B']
 
 
+SUPERSEDED = {
+    'IBPS_Clerk_CA_MCQ_Bank_2026.json', 'IBPS_Clerk_Static_GK_MCQ_Bank.json', 'IBPS_Clerk_MCQ_Bank_v7.json',  # -> bank v8
+    'IBPS_Clerk_Mains_49_GA_Mocks.json', 'IBPS_Clerk_100_GA_Practice_Sets.json',                           # -> 30 mocks, 4 x 150
+}
+
+
 def fail(msg):
     print('ERROR: ' + msg)
     sys.exit(1)
 
 
-files = sorted(glob.glob(os.path.join(QDIR, '*.json')))
+files = [f for f in sorted(glob.glob(os.path.join(QDIR, '*.json'))) if os.path.basename(f) not in SUPERSEDED]
 if not files:
     fail('no .json files in ' + QDIR)
 
@@ -64,6 +72,10 @@ for path in files:
     print(f'{name}: {len(mcqs)} questions')
 
 qs = sorted(merged.values(), key=lambda q: (q['month_order'], q['q_no'], q['id']))
+# IBPS dropped the 2-mark statement section: every question is 1.25 marks, so the old label is shortened
+for q in qs:
+    if q.get('subtopic'):
+        q['subtopic'] = q['subtopic'].replace(' (2-mark style)', '').strip()
 months = {}
 for q in qs:
     months.setdefault(str(q['month_order']), q['month'])
@@ -112,9 +124,12 @@ def test_rows(name, tname, t, default_marks):
     return qrows
 
 
-tests = {'periods': PERIODS, 'mocks': [], 'sets': []}
+tests = {'periods': PERIODS, 'groups': [], 'mocks': [], 'mp': []}
 for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
     name = os.path.basename(path)
+    if name in SUPERSEDED:
+        print(f'{name}: skipped (replaced by a newer file)')
+        continue
     try:
         with open(path, encoding='utf-8') as fh:
             d = json.load(fh)
@@ -127,18 +142,24 @@ for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
                                    'q': test_rows(name, f'mock {m["mock_no"]}', m, 1)})
         print(f'{name}: {len(d["mocks"])} mocks')
     elif isinstance(d.get('sets'), list):
+        # Most Probable sets: q rows get a 5th value, the index of static_group in tests['groups'] (-1 = none)
         for s in d['sets']:
-            tests['sets'].append({'n': s['set_no'], 't': s.get('title') or f'Practice Set {s["set_no"]}',
-                                  'd': s['duration_minutes'], 'm': s['total_marks'],
-                                  'q': test_rows(name, f'set {s["set_no"]}', s, 1)})
-        print(f'{name}: {len(d["sets"])} practice sets')
+            qr = test_rows(name, f'set {s["set_no"]}', s, 1.25)
+            for row, q in zip(qr, s['questions']):
+                g = q.get('static_group')
+                if g and g not in tests['groups']:
+                    tests['groups'].append(g)
+                row.append(tests['groups'].index(g) if g else -1)
+            tests['mp'].append({'n': s['set_no'], 't': s.get('title') or f'Most Probable {s["set_no"]}',
+                                'cv': s.get('covers') or '', 'm': s['total_marks'], 'q': qr})
+        print(f'{name}: {len(d["sets"])} Most Probable sets')
     else:
         fail(f'{name} has neither a "mocks" nor a "sets" list')
-for k in ('mocks', 'sets'):
+for k in ('mocks', 'mp'):
     nums = [t['n'] for t in tests[k]]
     if len(nums) != len(set(nums)):
         fail(f'duplicate numbers in {k}')
     tests[k].sort(key=lambda t: t['n'])
 with open(os.path.join(ASSETS, 'tests.js'), 'w', encoding='utf-8') as fh:
     fh.write('window.TESTS=' + json.dumps(tests, ensure_ascii=False, separators=(',', ':')) + ';\n')
-print(f'tests.js: {len(tests["mocks"])} mocks, {len(tests["sets"])} practice sets')
+print(f'tests.js: {len(tests["mocks"])} mocks, {len(tests["mp"])} Most Probable sets')
