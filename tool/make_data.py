@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Merges every JSON file in assets/questions/ into assets/data.js (the format the app reads).
+"""Merges every JSON file in assets/questions/ into assets/data.js and every test file in assets/tests/ into
+assets/tests.js (the formats the app reads).
 
-Each file looks like {"meta": {...}, "mcqs": [...]}. Questions are merged by "id": if two files
-have the same id, the file that comes later in name order wins. Progress in the app is saved by
-id, so adding a new file (e.g. December) never loses anything.
+Question files look like {"meta": {...}, "mcqs": [...]}. Questions are merged by "id": if two files have the
+same id, the file that comes later in name order wins. Progress in the app is saved by id, so adding a new file
+(e.g. December) never loses anything.
+
+Test files (assets/tests/) hold mock tests {"mocks": [...]} and practice sets {"sets": [...]}. Every question in
+them must already exist in the question bank (same id); the app looks the question up by id, so the test file
+only needs to list which ids go in which test, with their section / marks / period.
 
 Run from the repo root:  python3 tool/make_data.py
 """
@@ -12,8 +17,12 @@ import glob, json, os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 ASSETS = os.path.join(ROOT, 'overlay', 'android', 'app', 'src', 'main', 'assets')
 QDIR = os.path.join(ASSETS, 'questions')
-SETS = ['core', 'filler', 'static']
+TDIR = os.path.join(ASSETS, 'tests')
+# order matters: the app stores the index of the set in data.js, never in saved progress
+SETS = ['core', 'filler', 'static', 'oliveboard', 'mock']
 TOPIC_ORDER = ["Appointments", "Awards", "Summits/Events", "RBI/Banking", "Government Schemes", "Sports", "Economy", "Miscellaneous"]
+PERIODS = ['Static', 'Nov-Dec', 'Sep-Oct', 'Jun-Aug', 'Feb-May']
+SECTIONS = ['A', 'B']
 
 
 def fail(msg):
@@ -73,3 +82,63 @@ out = os.path.join(ASSETS, 'data.js')
 with open(out, 'w', encoding='utf-8') as fh:
     fh.write('window.BANK=' + json.dumps(bank, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(f'data.js: {len(rows)} questions, {len(months)} months, {len(subtopics)} subtopics')
+
+
+# ---------- tests ----------
+def test_rows(name, tname, t, default_marks):
+    """-> compact test: {n, t, d, m, q: [[id, section index, marks, period index], ...]}"""
+    where = f'{name} {tname}'
+    for k in ('questions', 'duration_minutes', 'total_marks'):
+        if k not in t:
+            fail(f'{where}: missing "{k}"')
+    qrows, total = [], 0
+    for i, q in enumerate(t['questions']):
+        w = f'{where} question {i + 1} ({q.get("id")})'
+        if q.get('id') not in merged:
+            fail(f'{w}: id is not in the question bank')
+        sec = q.get('section')
+        if sec is not None and sec not in SECTIONS:
+            fail(f'{w}: section "{sec}" is not one of {SECTIONS}')
+        marks = q.get('marks', default_marks)
+        if not isinstance(marks, (int, float)) or marks <= 0:
+            fail(f'{w}: bad marks')
+        per = q.get('period')
+        if per is not None and per not in PERIODS:
+            fail(f'{w}: period "{per}" is not one of {PERIODS}')
+        total += marks
+        qrows.append([q['id'], SECTIONS.index(sec) if sec else -1, marks, PERIODS.index(per) if per else -1])
+    if abs(total - t['total_marks']) > 1e-9:
+        fail(f'{where}: marks add up to {total}, file says {t["total_marks"]}')
+    return qrows
+
+
+tests = {'periods': PERIODS, 'mocks': [], 'sets': []}
+for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
+    name = os.path.basename(path)
+    try:
+        with open(path, encoding='utf-8') as fh:
+            d = json.load(fh)
+    except Exception as e:
+        fail(f'{name} is not valid JSON: {e}')
+    if isinstance(d.get('mocks'), list):
+        for m in d['mocks']:
+            tests['mocks'].append({'n': m['mock_no'], 't': m.get('title') or f'GA Mock {m["mock_no"]}',
+                                   'd': m['duration_minutes'], 'm': m['total_marks'],
+                                   'q': test_rows(name, f'mock {m["mock_no"]}', m, 1)})
+        print(f'{name}: {len(d["mocks"])} mocks')
+    elif isinstance(d.get('sets'), list):
+        for s in d['sets']:
+            tests['sets'].append({'n': s['set_no'], 't': s.get('title') or f'Practice Set {s["set_no"]}',
+                                  'd': s['duration_minutes'], 'm': s['total_marks'],
+                                  'q': test_rows(name, f'set {s["set_no"]}', s, 1)})
+        print(f'{name}: {len(d["sets"])} practice sets')
+    else:
+        fail(f'{name} has neither a "mocks" nor a "sets" list')
+for k in ('mocks', 'sets'):
+    nums = [t['n'] for t in tests[k]]
+    if len(nums) != len(set(nums)):
+        fail(f'duplicate numbers in {k}')
+    tests[k].sort(key=lambda t: t['n'])
+with open(os.path.join(ASSETS, 'tests.js'), 'w', encoding='utf-8') as fh:
+    fh.write('window.TESTS=' + json.dumps(tests, ensure_ascii=False, separators=(',', ':')) + ';\n')
+print(f'tests.js: {len(tests["mocks"])} mocks, {len(tests["sets"])} practice sets')

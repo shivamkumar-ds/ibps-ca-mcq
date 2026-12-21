@@ -130,6 +130,28 @@ html.amoled #modal .box{border-top:1px solid #3a3a3a}
 .x svg{width:20px;height:20px}
 .toast{position:fixed;left:16px;right:16px;bottom:84px;margin:0 auto;max-width:520px;background:#2b3040;color:#fff;padding:13px 16px;border-radius:12px;font-size:14px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:up .2s}
 html.dark .toast{background:#e8ebf3;color:#111}
+
+/* statement-type questions keep their line breaks (I. / II. / III.) */
+.qtxt,.rd .q,.ex,.opt span{white-space:pre-line}
+/* mock / practice-set tests */
+.tile{cursor:pointer;margin:0}.tiles{margin-bottom:12px}
+.ins{margin:0 0 4px;padding-left:18px;font-size:14px}.ins li{margin:5px 0}
+.tbar{position:sticky;top:-14px;z-index:6;margin:-14px -14px 12px;padding:9px 10px 9px 14px;background:var(--hdr);color:#fff;display:flex;align-items:center;gap:6px;border-bottom:3px solid var(--or)}
+.tbar .tq{flex:1;min-width:0;font-size:12px;line-height:1.3;opacity:.95}.tbar .tq b{display:block;font-size:15px}
+.tmr{font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.16);border-radius:10px;padding:4px 9px}
+.tmr.red{background:var(--bad);color:#fff;animation:blink 1s steps(2,jump-none) infinite}
+@keyframes blink{50%{opacity:.55}}
+.tb{border:0;border-radius:10px;background:rgba(255,255,255,.18);color:#fff;min-height:38px;padding:0 9px;font-weight:700;font-size:12.5px;font-family:inherit}
+.tb:active{background:rgba(255,255,255,.3)}
+.tact{position:sticky;bottom:-24px;z-index:6;margin:14px -14px -24px;padding:10px 14px 16px;background:var(--bg);border-top:1px solid var(--bd)}
+.opt.sel{border-color:var(--pri);background:var(--soft)}.opt.sel b{background:var(--pri);color:var(--card)}
+.jgrid button.pa{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.jgrid button.pn{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.jgrid button.pm,.jgrid button.pam{background:#7b3fe4;color:#fff;border-color:#7b3fe4}
+.jgrid button.pam{position:relative}.jgrid button.pam:after{content:"";position:absolute;right:3px;bottom:3px;width:9px;height:9px;border-radius:50%;background:#2ecc71;border:1.5px solid #fff}
+.st{font-size:11.5px;font-weight:800;border-radius:99px;padding:2px 9px;margin-right:4px;white-space:nowrap}
+.st.c{background:var(--okbg);color:var(--ok)}.st.w{background:var(--badbg);color:var(--bad)}.st.u{background:var(--unbg);color:var(--un)}.st.m{background:#ece4fb;color:#5b2bb8}
+html.dark .st.m{background:#2c2250;color:#cdb8ff}
 </style>
 </head>
 <body>
@@ -146,13 +168,15 @@ html.dark .toast{background:#e8ebf3;color:#111}
 </div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <script src="data.js"></script>
+<script src="tests.js"></script>
 <script>
 (function(){
 'use strict';
 const B=window.BANK, Q=B.q, MON=B.months, TOP=B.topics, SUB=B.subtopics||[];
-const monLabel=m=>+m===0?MON[m]:MON[m].slice(0,3);          // "Static GK" stays whole, months shortened
+const TS=window.TESTS||{mocks:[],sets:[],periods:[]};          // mock tests + practice sets (tests.js)
+const monLabel=m=>(+m===0||+m===13)?MON[m]:MON[m].slice(0,3);          // "Static GK" / "Mock Archive" stay whole, months shortened
 const subOf=q=>(q[10]!=null&&q[10]>=0)?SUB[q[10]]:'';
-const SETNAME=['Core (Jun–Nov)','Filler (Feb–May)','Static GK'];
+const SETNAME=['Core (Jun–Nov)','Filler (Feb–May)','Static GK','Oliveboard capsule','Mock archive'];
 const BYID=new Map(Q.map((r,i)=>[r[0],i]));
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -171,15 +195,15 @@ const dnum=(s)=>{let y,m,d;if(!s){const t=new Date();y=t.getFullYear();m=t.getMo
 const fromDnum=n=>new Date(n*864e5).toISOString().slice(0,10);
 
 /* ---------- state (progress is keyed by question id, so adding a new month never loses anything) ---------- */
-function blankCfg(){return{exam:'2026-12-27',goal:300,theme:'light',size:'M',auto:true}}
-function blank(){return{v:2,p:{},days:{},cfg:blankCfg(),flt:{months:[],topics:[],sets:[],subs:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sessions:{},cur:null}}
+function blankCfg(){return{exam:'2026-12-27',goal:300,theme:'light',size:'M',auto:true,setTimer:true}}
+function blank(){return{v:2,p:{},days:{},cfg:blankCfg(),flt:{months:[],topics:[],sets:[],subs:[],star:false,wrong:false,unseen:false,hy:false,order:'shuffle',count:0},sessions:{},tests:{},cur:null}}
 let S=blank();
 (function(){
   let a=null,b=null;
   try{a=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
   try{if(window.Android&&Android.loadState){const t=Android.loadState();if(t)b=JSON.parse(t)}}catch(e){}
   const r=(b&&b.p&&(!a||!a.p||(b.ts||0)>(a.ts||0)))?b:a;     // newest copy wins (page storage or the app's own file)
-  if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blankCfg(),r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{});S.sessions=r.sessions||{}}
+  if(r&&r.p){S=Object.assign(blank(),r);S.cfg=Object.assign(blankCfg(),r.cfg||{});S.flt=Object.assign(blank().flt,r.flt||{});S.sessions=r.sessions||{};S.tests=r.tests||{}}
   // older versions kept one session in S.sess: keep it as a resume point
   if(S.sess){const s=S.sess;if(s.ids&&s.ids.length){s.key='old';s.title=autoTitle(s.ids,s.title);s.t=s.t||Date.now();S.sessions.old=s;S.cur='old'}delete S.sess}
   Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));
@@ -212,7 +236,7 @@ function applyLook(){
 }
 function bars(){   // status bar = header colour, navigation bar = bottom bar (or page) colour
   if(!(window.Android&&Android.setBars))return;
-  const cl=document.documentElement.classList,dark=cl.contains('dark'),am=cl.contains('amoled'),full=['q','read'].includes((location.hash||'').slice(1));
+  const cl=document.documentElement.classList,dark=cl.contains('dark'),am=cl.contains('amoled'),full=['q','read','tx','ti','tr','trv'].includes((location.hash||'').slice(1));
   try{Android.setBars(am?'#000000':dark?'#151b2e':'#1B2A6B',am?'#000000':full?(dark?'#0e121c':'#F3F5FA'):(dark?'#1a2030':'#FFFFFF'),!dark)}catch(e){}
 }
 applyLook();
@@ -259,7 +283,7 @@ function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor
 function scopeLabel(f){const p=[];
   p.push(f.months.length?f.months.map(monLabel).join(', '):'All months');
   if(f.topics.length)p.push(f.topics.map(t=>TOP[t]).join(', '));
-  if(f.sets.length)p.push(f.sets.map(s=>['Core','Filler','Static GK'][s]).join('+'));
+  if(f.sets.length)p.push(f.sets.map(s=>['Core','Filler','Static GK','Oliveboard','Mock archive'][s]).join('+'));
   if(f.subs&&f.subs.length)p.push(f.subs.map(i=>SUB[i]).join(', '));
   if(f.hy)p.push('high-yield');if(f.star)p.push('★');if(f.wrong)p.push('wrong/unsure');if(f.unseen)p.push('new');
   return p.join(' · ');
@@ -301,20 +325,25 @@ function resumeList(){
 }
 
 /* ---------- router ---------- */
-const TITLES={home:'IBPS Clerk Mains · CA MCQ',practice:'Practice',q:'Practice',read:'Read mode',revise:'Revision',search:'Search',stats:'Stats',settings:'Settings'};
+const TITLES={home:'IBPS Clerk Mains · CA MCQ',practice:'Practice',q:'Practice',read:'Read mode',revise:'Revision',search:'Search',stats:'Stats',settings:'Settings',mocks:'Mock Tests',sets:'Practice Sets',ti:'Test',tx:'Test',tr:'Result',trv:'Review'};
+const FULLT=['tx','ti','tr','trv'];
 function route(){let h=(location.hash||'').slice(1);if(!TITLES[h])h='home';return h}
 function go(h){if(location.hash==='#'+h){render()}else location.hash=h}
 window.addEventListener('hashchange',render);
 function render(){
-  clearTimeout(autoT);
-  const r=route(),s=cur();
-  $('#title').textContent=r==='q'&&s?s.title:r==='read'&&readSrc?readSrc.title:TITLES[r];
-  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===(r==='q'||r==='read'?'practice':r)));
-  const full=r==='q'||r==='read';
-  $('#back').style.display=(full||r==='settings')?'block':'none';
+  clearTimeout(autoT);clearInterval(tmrI);tmrI=null;
+  const r=route();
+  if(r!=='tx')finalizeExpired();
+  const s=cur();
+  $('#title').textContent=r==='q'&&s?s.title:r==='read'&&readSrc?readSrc.title:FULLT.includes(r)?tTitle(r):TITLES[r];
+  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.r===(({q:'practice',read:'practice',mocks:'home',sets:'home'})[r]||r)));
+  const full=r==='q'||r==='read'||FULLT.includes(r);
+  $('#back').style.display=(full||r==='settings'||r==='mocks'||r==='sets')?'block':'none';
   $('#tabs').style.display=full?'none':'flex';bars();
-  const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings})[r]();
+  const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings,mocks:()=>tlist('m'),sets:()=>tlist('s'),ti:tiview,tx:txview,tr:trview,trv:trev})[r]();
   m.scrollTop=0;if(r==='search'){bindSearch()}
+  if(r==='tx')startTimer();
+  if(expiredNote){toast(expiredNote);expiredNote=''}
 }
 
 /* ---------- small UI helpers ---------- */
@@ -332,12 +361,13 @@ function home(){
   const R=40,C=2*Math.PI*R,frac=Math.min(1,n/goal);
   const due=dueIds().length,tot=Q.length,att=Object.keys(S.p).filter(id=>BYID.has(id)).length;
   let h='';
-  h+=resumeList();
+  h+=resumeList()+testResume();
   h+=`<div class="card">${exam}</div>`;
   h+=`<div class="card res"><div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="var(--track)" stroke-width="9"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${n>=goal?'var(--ok)':'var(--or)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div>${n}<small>/ ${goal}</small></div></div>
    <div style="flex:1"><b>Today</b><div class="mu sm">${dd.c} correct · ${dd.u} unsure · ${n-dd.c-dd.u} wrong</div><div class="mu sm">Accuracy ${pct(dd.c+dd.u,n)}% · ${streak()} day streak</div></div></div>`;
   if(dl>=0&&dl<=3){const fs=finalSet().length;h+=`<div class="banner"><b>Last ${dl+1} day${dl?'s':''}: final revision.</b> Only what matters: your wrong, unsure and starred questions plus unseen high-yield ones.<button class="btn or small" style="margin-top:8px" data-a="final">Start final set (${fs})</button></div>`}
   h+=`<div class="grid2" style="margin-bottom:12px"><button class="btn" data-a="q10">${ic('bolt')} Quick 10</button><button class="btn" data-a="q15">${ic('bolt')} Quick 15</button></div>`;
+  h+=testTiles();
   h+=reviseButtons(due);
   h+=`<div class="card" data-a="scope" style="cursor:pointer"><div class="tag">QUICK-PRACTICE SCOPE (tap to change)</div><div>${scopeText()}</div></div>`;
   h+=`<div class="card"><div class="row" style="align-items:center"><b>Bank progress</b><span class="mu sm" style="text-align:right">${att} / ${tot} seen</span></div><div class="bar" style="margin-top:8px"><i style="width:${pct(att,tot)}%"></i></div></div>`;
@@ -512,6 +542,7 @@ function settings(){
   <label>Text size</label><div class="chips">${['S','M','L','XL'].map(z=>opt('size',z,{S:'Small',M:'Normal',L:'Large',XL:'Extra large'}[z],c.size===z)).join('')}</div>
   <label>After a correct answer</label><div class="chips">${opt('auto','1','Go to next by itself',c.auto)}${opt('auto','0','Stay until I tap Next',!c.auto)}</div></div>
   <div class="card"><h3>Exam &amp; goal</h3><label for="cfgExam">Exam date</label><input type="date" id="cfgExam" value="${c.exam}"><label for="cfgGoal">Daily goal (questions)</label><input type="number" id="cfgGoal" inputmode="numeric" value="${c.goal}"></div>
+  <div class="card"><h3>Practice sets</h3><label>Timer (20 min) for practice sets</label><div class="chips">${opt('setTimer','1','On',c.setTimer!==false)}${opt('setTimer','0','Off',c.setTimer===false)}</div><div class="mu sm" style="margin-top:6px">Mock tests always run on the 20-minute timer.</div></div>
   <div class="card"><h3>Backup &amp; restore</h3><div class="mu sm">Your progress lives only on this phone. The backup has everything: answers, stars, revision and resume points.</div>
   ${hasFile()?`<button class="btn" style="margin-top:10px" data-a="bfile">${ic('upload')} Send backup file</button>
   <div class="mu sm" style="margin-top:6px">Send it to yourself on Telegram, WhatsApp, Drive or email. On the other phone, save the file, then tap Restore from file.</div>
@@ -532,7 +563,7 @@ document.addEventListener('input',e=>{
 const hasFile=()=>!!(window.Android&&Android.shareBackupFile&&Android.pickBackupFile);
 function backupObj(){
   const ses={};Object.keys(S.sessions).forEach(k=>{const s=S.sessions[k],res={};Object.keys(s.res||{}).forEach(id=>{res[id]={p:s.res[id].p,r:s.res[id].r}});ses[k]=Object.assign({},s,{res})});
-  return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,cur:S.cur}};
+  return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,tests:S.tests,cur:S.cur}};
 }
 const ZTAG='IBPSZ1:';
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
@@ -558,6 +589,216 @@ async function readBackup(t){
 function copyText(t){if(window.Android&&Android.copyText){Android.copyText(t);return true}
   try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
 
+let T=null,RV=null,II=null;
+/* ---------- TESTS: 49 mock tests (IBPS pattern) and 100 practice sets ----------
+   A test = a list of question ids (+ section / marks / period) from tests.js; the question itself comes from the bank.
+   An attempt in progress is saved with its START TIME, so the countdown stays right in the background and after the app
+   was closed. Answers are saved on every tap. When time is over the test is submitted by itself (even on the next launch). */
+const NEG=.25;                                          // negative marking = 1/4 of that question's marks
+const TKINDS={m:{list:TS.mocks,label:'Mock Test',noun:'mock'},s:{list:TS.sets,label:'Practice Set',noun:'set'}};
+const TPER=TS.periods||[],SECN=['A','B'];
+const tkey=(k,n)=>k+n;
+const tdef=(k,n)=>(TKINDS[k]?TKINDS[k].list:[]).find(t=>t.n===n);
+const trec=(k,n)=>S.tests[tkey(k,n)]||(S.tests[tkey(k,n)]={runs:[],run:null});
+const fm=x=>String(Math.round(x*100)/100);
+const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
+const left=run=>run.t0+run.dur*60000-Date.now();
+const dShort=ts=>{const d=new Date(ts);return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]};
+const dTime=ts=>{const d=new Date(ts);return dShort(ts)+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const qOf=qd=>Q[BYID.get(qd[0])];
+const tNum=(d,i)=>{const sc=d.q[i][1];return sc>=0?SECN[sc]:''};
+
+function tally(d,ans,keyOf){
+  const g={};
+  d.q.forEach((qd,i)=>{const k=keyOf(qd,i);if(k==null||k<0)return;
+    const q=qOf(qd);if(!q)return;const a=ans[i],m=qd[2],x=g[k]||(g[k]={max:0,sc:0,c:0,w:0,u:0,n:0});
+    x.max+=m;x.n++;
+    if(a<0)x.u++;else if(a===q[7]){x.c++;x.sc+=m}else{x.w++;x.sc-=m*NEG}});
+  return g;
+}
+const tTotal=(d,ans)=>tally(d,ans,()=>0)[0]||{max:0,sc:0,c:0,w:0,u:0,n:0};
+
+function submitTest(k,n){
+  const key=tkey(k,n),d=tdef(k,n),r=S.tests[key],run=r&&r.run;if(!d||!run)return -1;
+  const end=run.dur?Math.min(Date.now(),run.t0+run.dur*60000):Date.now();
+  const ans=d.q.map((_,i)=>run.ans[i]==null?-1:run.ans[i]);
+  const mk=Object.keys(run.mk||{}).filter(i=>run.mk[i]).map(Number);
+  const t=tTotal(d,ans);
+  r.runs.push({t0:run.t0,t1:end,sec:Math.round((end-run.t0)/1000),dur:run.dur,sc:t.sc,c:t.c,w:t.w,u:t.u,ans,mk});
+  r.run=null;
+  // progress link: every answered question also updates its normal progress record (wrong ones go into revision)
+  d.q.forEach((qd,i)=>{const a=ans[i],q=qOf(qd);if(a<0||!q)return;record(qd[0],a===q[7]?'c':'w','test')});
+  save();return r.runs.length-1;
+}
+let expiredNote='';
+function finalizeExpired(){
+  const names=[];
+  Object.keys(S.tests).forEach(key=>{const r=S.tests[key],run=r&&r.run;if(!run||!run.dur||left(run)>0)return;
+    const k=key[0],n=+key.slice(1),d=tdef(k,n);if(!d){r.run=null;return}
+    if(submitTest(k,n)>=0)names.push(d.t)});
+  if(names.length)expiredNote='Time was over: '+names.join(', ')+' submitted. Open it from the list to see the result.';
+}
+function tStart(k,n){
+  const d=tdef(k,n);if(!d)return;
+  const timed=k==='m'||S.cfg.setTimer!==false;
+  trec(k,n).run={t0:Date.now(),dur:timed?d.d:0,ans:{},mk:{},vis:{0:1},i:0};
+  T={k,n};save();go('tx');
+}
+const curRun=()=>{const r=T&&S.tests[tkey(T.k,T.n)];return r&&r.run};
+function tStatus(k,t){
+  const r=S.tests[tkey(k,t.n)];if(!r)return {txt:'Not started',cls:'mu',btn:'Start'};
+  if(r.run){const run=r.run;return {txt:'In progress · '+(run.dur?mmss(left(run))+' left':'untimed'),cls:'or',btn:'Resume'}}
+  const last=r.runs[r.runs.length-1];if(!last)return {txt:'Not started',cls:'mu',btn:'Start'};
+  const best=Math.max(...r.runs.map(a=>a.sc));
+  return {txt:'Score '+fm(last.sc)+'/'+t.m+' · '+dShort(last.t1)+(r.runs.length>1?' · best '+fm(best):''),cls:'ok',btn:'Open'};
+}
+function testResume(){
+  const out=[];
+  ['m','s'].forEach(k=>TKINDS[k].list.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.run)out.push({k,t,run:r.run})}));
+  if(!out.length)return '';
+  return `<div class="card" style="border:2px solid var(--or)"><h3>${ic('play')} Test in progress</h3>${out.map(o=>`<div class="sess"><div class="t"><b>${esc(o.t.t)}</b><div class="mu sm">${Object.keys(o.run.ans).length} of ${o.t.q.length} answered · ${o.run.dur?mmss(left(o.run))+' left':'untimed'}</div></div><button class="btn or small" style="width:auto;padding:9px 16px" data-a="topen" data-k="${o.k}" data-n="${o.t.n}">Resume</button></div>`).join('')}</div>`;
+}
+function testTiles(){
+  const tile=(k,go,ttl)=>{const L=TKINDS[k].list;if(!L.length)return '';
+    let done=0,best=0;L.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.runs.length){done++;best=Math.max(best,...r.runs.map(a=>a.sc))}});
+    return `<div class="card tile" data-a="${go}"><b>${ttl} (${L.length})</b><div class="mu sm">${done?done+' done · best '+fm(best)+' / '+L[0].m:'Not started'}</div></div>`};
+  const h=tile('m','gomocks','Mock Tests')+tile('s','gosets','Practice Sets');
+  return h?`<div class="grid2 tiles">${h}</div>`:'';
+}
+
+/* list of all mocks / sets */
+function tlist(k){
+  const L=TKINDS[k].list;if(!L.length)return '<div class="card mu">No tests in this build.</div>';
+  let done=0,sum=0;L.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.runs.length){done++;sum+=r.runs[r.runs.length-1].sc}});
+  const next=L.find(t=>!S.tests[tkey(k,t.n)]||(!S.tests[tkey(k,t.n)].runs.length&&!S.tests[tkey(k,t.n)].run));
+  const d0=L[0];
+  let h=`<div class="card"><div class="row" style="align-items:center"><b>${done} of ${L.length} attempted</b><span class="mu sm" style="text-align:right">${done?'last-attempt average '+fm(sum/done)+' / '+d0.m:''}</span></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${pct(done,L.length)}%"></i></div>
+    <div class="mu sm" style="margin-top:8px">${d0.q.length} questions · ${d0.m} marks · ${k==='m'?d0.d+' minutes (timer always on)':d0.d+' minutes (timer can be switched off)'} · negative marking 1/4</div>
+    ${next?`<button class="btn or small" style="margin-top:10px" data-a="topen" data-k="${k}" data-n="${next.n}">Start next new one: ${esc(next.t)}</button>`:''}</div>`;
+  h+='<div class="card" style="padding:4px 14px">'+L.map(t=>{const s=tStatus(k,t);
+    return `<div class="sess"><div class="t"><b>${esc(t.t)}</b><div class="sm ${s.cls==='ok'?'':'mu'}" style="${s.cls==='ok'?'color:var(--ok);font-weight:600':s.cls==='or'?'color:var(--or);font-weight:600':''}">${esc(s.txt)}</div></div><button class="btn ${s.btn==='Resume'?'or':'ghost'} small" style="width:auto;padding:8px 16px;min-height:40px" data-a="topen" data-k="${k}" data-n="${t.n}">${s.btn}</button></div>`}).join('')+'</div>';
+  return h;
+}
+
+/* instructions page + attempt history */
+function tiview(){
+  if(!II){location.hash='home';return ''}
+  const d=tdef(II.k,II.n);if(!d){location.hash='home';return ''}
+  const r=S.tests[tkey(II.k,II.n)]||{runs:[]},isM=II.k==='m';
+  const nA=d.q.filter(x=>x[1]===0).length,nB=d.q.filter(x=>x[1]===1).length;
+  const m2=d.q.find(x=>x[1]===0);
+  let h=`<div class="card"><h3>${esc(d.t)}</h3>
+   <div class="grid2 sm" style="margin-bottom:8px"><div>Questions: <b>${d.q.length}</b></div><div>Marks: <b>${d.m}</b></div><div>Time: <b>${d.d} min</b></div><div>Negative: <b>1/4 of marks</b></div></div>
+   <ul class="ins">${nA&&nB?`<li><b>Section A</b>: Q1 to Q${nA}, ${m2?m2[2]:2} marks each</li><li><b>Section B</b>: Q${nA+1} to Q${nA+nB}, 1 mark each</li>`:`<li>All ${d.q.length} questions are 1 mark each</li>`}
+   <li>Every wrong answer costs 1/4 of that question's marks (${nA&&nB?'0.5 for Section A, 0.25 for Section B':'0.25'}). Unattempted = 0.</li>
+   <li>No answers or explanations during the test. Results and review come after you submit.</li>
+   <li>The countdown keeps running even if you leave the app. If time is over, the test is submitted by itself.</li></ul>`;
+  if(!isM)h+=`<label>Timer</label><div class="chips">${opt('setTimer','1','Timer on (20 min)',S.cfg.setTimer!==false)}${opt('setTimer','0','Timer off',S.cfg.setTimer===false)}</div>`;
+  h+=`<button class="btn or" style="margin-top:14px" data-a="tstart">${ic('play')} Start test</button></div>`;
+  if(r.runs.length)h+=`<div class="card"><h3>Previous attempts</h3>${r.runs.map((a,i)=>`<div class="sess" data-a="tres" data-i="${i}" style="cursor:pointer"><div class="t"><b>Attempt ${i+1}: ${fm(a.sc)} / ${d.m}</b><div class="mu sm">${dTime(a.t1)} · ${a.c} correct · ${a.w} wrong · ${mmss(a.sec*1000)}</div></div><span class="mu">›</span></div>`).reverse().join('')}</div>`;
+  return h;
+}
+
+/* the test itself */
+let tmrI=null;
+function tTitle(r){const c=(r==='tx'||r==='ti')?(r==='tx'?T:II):RV;const d=c&&tdef(c.k,c.n);return d?d.t:(r==='tr'?'Result':'Review')}
+function txview(){
+  const d=T&&tdef(T.k,T.n),run=curRun();
+  if(!d||!run){location.replace('#home');return ''}
+  if(run.dur&&left(run)<=0){const a=submitTest(T.k,T.n);if(a>=0){RV={k:T.k,n:T.n,a};RF='all';toast('Time is over. Test submitted.');location.replace('#tr')}else location.replace('#home');return ''}
+  const i=Math.min(run.i,d.q.length-1),qd=d.q[i],q=qOf(qd),a=run.ans[i],mk=!!run.mk[i];run.vis[i]=1;
+  const sec=tNum(d,i),last=i===d.q.length-1;
+  let h=`<div class="tbar"><div class="tq"><b>Question ${i+1} / ${d.q.length}</b><span>${sec?'Section '+sec+' · ':''}${qd[2]} mark${qd[2]>1?'s':''} · wrong −${fm(qd[2]*NEG)}${mk?' · marked':''}</span></div><div class="tmr" id="tmr">${run.dur?mmss(left(run)):'00:00'}</div><button class="tb" data-a="tpal">Palette</button><button class="tb" data-a="tsubask">Submit</button></div>
+   <div class="qtxt">${esc(q[5])}</div>`;
+  h+=q[6].map((o,j)=>`<button class="opt ${a===j?'sel':''}" data-a="tpick" data-i="${j}"><b>${L[j]}</b><span>${esc(o)}</span></button>`).join('');
+  h+=`<div class="tact"><div class="row"><button class="btn ghost" data-a="tmark">${mk?'Unmark &amp; Next':'Mark for Review &amp; Next'}</button><button class="btn or" data-a="tnext">${last?'Save':'Save &amp; Next'}</button></div>
+   <div class="row" style="margin-top:8px"><button class="btn ghost small ${i?'':'dis'}" data-a="tprev">← Previous</button><button class="btn ghost small" data-a="tclear">Clear Response</button></div></div>`;
+  return h;
+}
+function startTimer(){
+  clearInterval(tmrI);tmrI=null;if(route()!=='tx')return;
+  tmrI=setInterval(tTick,1000);tTick();
+}
+function tTick(){
+  if(route()!=='tx'||!T)return;
+  const run=curRun(),el=$('#tmr');if(!run||!el)return;
+  if(!run.dur){el.textContent=mmss(Date.now()-run.t0);el.title='elapsed';return}
+  const ms=left(run);
+  if(ms<=0){clearInterval(tmrI);const a=submitTest(T.k,T.n);if(a>=0){RV={k:T.k,n:T.n,a};RF='all';toast('Time is over. Test submitted.');closeModal();location.replace('#tr')}return}
+  el.textContent=mmss(ms);el.classList.toggle('red',ms<=120000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tTick()});
+function tMove(k){const run=curRun(),d=T&&tdef(T.k,T.n);if(!run||!d)return;run.i=Math.max(0,Math.min(d.q.length-1,k));run.vis[run.i]=1;save();render()}
+function tPalette(){
+  const d=tdef(T.k,T.n),run=curRun(),n=d.q.length;if(!d||!run)return;
+  const st=i=>{const a=run.ans[i]!=null,m=!!run.mk[i];return m?(a?'pam':'pm'):a?'pa':run.vis[i]?'pn':'pu'};
+  let na=0,nm=0,nn=0,nu=0;for(let i=0;i<n;i++){const s=st(i);if(run.ans[i]!=null)na++;if(run.mk[i])nm++;if(s==='pn')nn++;if(s==='pu')nu++}
+  const cell=i=>`<button class="${st(i)} ${i===run.i?'cur':''}" data-a="tjump" data-n="${i}">${i+1}</button>`;
+  const secs=[...new Set(d.q.map(x=>x[1]))];
+  const body=secs.length>1||secs[0]>=0?secs.map(sc=>{const ix=d.q.map((x,i)=>x[1]===sc?i:-1).filter(i=>i>=0);
+    return `<div class="jh" style="height:auto;padding:7px 2px 6px"><b>Section ${SECN[sc]}</b> · Q${ix[0]+1} to Q${ix[ix.length-1]+1} · ${d.q[ix[0]][2]} mark${d.q[ix[0]][2]>1?'s':''} each</div>`+ix.map(cell).join('')}).join(''):d.q.map((_,i)=>cell(i)).join('');
+  modal(`<b style="color:var(--pri)">Question palette</b><div class="mu sm">${na} answered · ${n-na} not answered · ${nm} marked${run.dur?' · '+mmss(left(run))+' left':''}</div>
+   <div class="legend"><span><i style="background:var(--okbg);border:1px solid var(--ok)"></i>answered ${na}</span><span><i style="background:var(--badbg);border:1px solid var(--bad)"></i>not answered ${nn}</span><span><i style="background:var(--card);border:1px solid var(--bd)"></i>not visited ${nu}</span><span><i style="background:#7b3fe4"></i>marked ${nm}</span><span><i style="background:#7b3fe4;box-shadow:inset -4px -4px 0 -1px #2ecc71"></i>answered + marked</span></div>
+   <div class="jgrid">${body}</div>`,[{t:'Close'},{t:'Submit test',cls:'or',f:()=>tSubmitAsk()}]);
+  const g=$('.jgrid'),el=$('.jgrid .cur');if(g&&el)g.scrollTop=Math.max(0,el.offsetTop-g.clientHeight/2);
+}
+function tSubmitAsk(){
+  const d=tdef(T.k,T.n),run=curRun();if(!d||!run)return;
+  const n=d.q.length,na=Object.keys(run.ans).length,nm=Object.keys(run.mk).filter(i=>run.mk[i]).length;
+  modal(`<b>Submit the test?</b><div class="grid2 sm" style="margin-top:10px"><div class="card" style="margin:0"><div class="mu sm">Answered</div><div class="big" style="color:var(--ok)">${na}</div></div><div class="card" style="margin:0"><div class="mu sm">Not answered</div><div class="big" style="color:var(--bad)">${n-na}</div></div></div>
+   <div class="mu sm" style="margin-top:8px">${nm} marked for review${run.dur?' · '+mmss(left(run))+' left':''}. You cannot change answers after submitting.</div>`,
+   [{t:'Go back'},{t:'Submit',cls:'or',f:()=>{const a=submitTest(T.k,T.n);if(a>=0){RV={k:T.k,n:T.n,a};RF='all'}location.replace(a>=0?'#tr':'#home')}}]);
+}
+
+/* result */
+function ctxAtt(){
+  const d=RV&&tdef(RV.k,RV.n),r=d&&S.tests[tkey(RV.k,RV.n)],att=r&&r.runs[RV.a];
+  return att?{d,r,att}:null;
+}
+function brow(name,x){
+  const p=x.max?Math.max(0,Math.round(x.sc*100/x.max)):0;
+  return `<div class="item"><div class="row sm"><b>${esc(name)}</b><span style="text-align:right">${fm(x.sc)} / ${fm(x.max)}</span></div><div class="mu sm">${x.c} correct · ${x.w} wrong · ${x.u} skipped</div><div class="bar ${p>=75?'g':''}" style="margin-top:4px"><i style="width:${p}%"></i></div></div>`;
+}
+function trview(){
+  const c=ctxAtt();if(!c){location.replace('#home');return ''}
+  const {d,r,att}=c,max=d.m,att_n=att.c+att.w;
+  const prev=r.runs.slice(0,RV.a),pbest=prev.length?Math.max(...prev.map(a=>a.sc)):null;
+  const best=Math.max(...r.runs.map(a=>a.sc));
+  const sec=tally(d,att.ans,qd=>qd[1]),top=tally(d,att.ans,qd=>{const q=qOf(qd);return q?q[4]:-1}),per=tally(d,att.ans,qd=>qd[3]);
+  let h=`<div class="card" style="text-align:center"><div class="mu sm">${esc(d.t)} · attempt ${RV.a+1} · ${dTime(att.t1)}</div><div class="big" style="margin-top:6px">${fm(att.sc)} / ${max}</div><div class="mu">${Math.max(0,Math.round(att.sc*100/max))}%${pbest!=null?' · '+(att.sc>pbest?'new best (earlier best '+fm(pbest)+')':att.sc===pbest?'same as your best':'best so far '+fm(Math.max(pbest,att.sc))):''}</div></div>
+   <div class="grid2" style="margin-bottom:12px"><div class="card" style="margin:0"><div class="mu sm">Correct</div><div class="big" style="color:var(--ok)">${att.c}</div></div><div class="card" style="margin:0"><div class="mu sm">Wrong</div><div class="big" style="color:var(--bad)">${att.w}</div></div>
+   <div class="card" style="margin:0"><div class="mu sm">Unattempted</div><div class="big">${att.u}</div></div><div class="card" style="margin:0"><div class="mu sm">Accuracy</div><div class="big">${att_n?Math.round(att.c*100/att_n):0}%</div><div class="mu sm">of ${att_n} attempted</div></div></div>
+   <div class="card"><div class="row sm"><span>Time taken</span><b style="text-align:right">${mmss(att.sec*1000)}${att.dur?' of '+att.dur+':00':' (no timer)'}</b></div></div>`;
+  if(sec[0]&&sec[1])h+=`<div class="card"><h3>Section-wise</h3>${[0,1].map(i=>brow('Section '+SECN[i]+' (Q'+(i?d.q.filter(x=>x[1]===0).length+1:1)+'–Q'+(i?d.q.length:d.q.filter(x=>x[1]===0).length)+')',sec[i])).join('')}</div>`;
+  h+=`<div class="card"><h3>Topic-wise</h3>${Object.keys(top).map(Number).sort((a,b)=>a-b).map(i=>brow(TOP[i],top[i])).join('')}</div>`;
+  if(Object.keys(per).length)h+=`<div class="card"><h3>Period-wise</h3>${Object.keys(per).map(Number).sort((a,b)=>a-b).map(i=>brow(TPER[i],per[i])).join('')}</div>`;
+  h+=`<button class="btn or" data-a="trev">Review all ${d.q.length} answers</button>
+   <div class="grid2" style="margin-top:8px"><button class="btn ghost" data-a="tagain">Re-attempt</button><button class="btn ghost" data-a="tlistback">Back to list</button></div>`;
+  return h;
+}
+
+/* review */
+let RF='all';
+function trev(){
+  const c=ctxAtt();if(!c){location.replace('#home');return ''}
+  const {d,att}=c,rows=d.q.map((qd,i)=>{const q=qOf(qd),a=att.ans[i];return {i,qd,q,a,s:a<0?'u':a===q[7]?'c':'w',m:att.mk.includes(i)}});
+  const cnt={all:rows.length,w:rows.filter(x=>x.s==='w').length,u:rows.filter(x=>x.s==='u').length,m:rows.filter(x=>x.m).length};
+  const show=rows.filter(x=>RF==='all'||(RF==='w'&&x.s==='w')||(RF==='u'&&x.s==='u')||(RF==='m'&&x.m));
+  const fc=(v,l)=>`<button class="chip ${RF===v?'on':''}" data-a="rfilt" data-v="${v}">${l} ${cnt[v]}</button>`;
+  let h=`<div class="chips" style="margin-bottom:10px">${fc('all','All')}${fc('w','Wrong')}${fc('u','Unattempted')}${fc('m','Marked')}</div>
+   <div class="card"><div class="mu sm">Wrong answers are already in your revision (day 1 / 3 / 7).</div>
+   <div class="row" style="margin-top:8px"><button class="btn ghost small ${cnt.w?'':'dis'}" data-a="rstarwrong">★ Star wrong (${cnt.w})</button><button class="btn ghost small ${cnt.u?'':'dis'}" data-a="rrevun">Revise unattempted (${cnt.u})</button></div></div>`;
+  if(!show.length)h+='<div class="card mu">Nothing here.</div>';
+  h+=show.map(x=>{const id=x.qd[0],p=S.p[id]||{},q=x.q;
+    return `<div class="card"><div class="qbar"><div class="tag" style="flex:1;min-width:0">Q${x.i+1}${tNum(d,x.i)?' · Sec '+tNum(d,x.i):''} · ${x.qd[2]}m · ${TOP[q[4]]}${x.qd[3]>=0?' · '+TPER[x.qd[3]]:''}</div><span class="st ${x.s}">${x.s==='c'?'Correct':x.s==='w'?'Wrong':'Skipped'}</span>${x.m?'<span class="st m">Marked</span>':''}<button class="star ${p.st?'on':''}" data-a="rstar" data-id="${id}" aria-label="Star">${ic('star')}</button></div>
+    <div class="qtxt" style="font-size:16px">${esc(q[5])}</div>
+    ${q[6].map((o,j)=>`<div class="opt lock ${j===q[7]?'ok':j===x.a?'bad':''}" style="font-size:14.5px;padding:8px;min-height:0"><b>${L[j]}</b><span>${esc(o)}</span></div>`).join('')}
+    <div class="mu sm" style="margin:2px 0 8px">${x.a<0?'You skipped this. Answer: '+L[q[7]]:x.s==='c'?'Your answer: '+L[x.a]+' (correct)':'Your answer: '+L[x.a]+' · Correct: '+L[q[7]]}</div>
+    <div class="ex" style="margin-bottom:0">${esc(q[8])}</div></div>`}).join('');
+  return h;
+}
+
 /* ---------- actions ---------- */
 let autoT=null,autoPending=false;
 function answer(i){
@@ -575,7 +816,7 @@ async function restoreFrom2(t){let o;
       modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. Telegram splits text longer than 4,096 characters into several messages, and some keyboards cut long text. Use <b>Send backup file</b> instead: a file never gets cut.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
     if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
     modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
-      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;clearPracticed();S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));S.cur=st.cur||null;
+      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;clearPracticed();S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.tests=st.tests||S.tests||{};Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));S.cur=st.cur||null;
         if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
         save();applyLook();toast('Restored');render()}}])}
 window.onBackupFile=t=>restoreFrom(String(t||'').trim());
@@ -621,14 +862,31 @@ const A={
   home(){const s=cur();if(s&&!unfinished(s))delete S.sessions[s.key];S.cur=null;save();go('home')},
   open(d){openDetail(d.id)},
   weak(d){S.flt=Object.assign(blank().flt,{topics:[+d.t]});save();go('practice')},
-  cfg(d){const c=S.cfg;if(d.k==='auto')c.auto=d.v==='1';else c[d.k]=d.v;save();applyLook();render()},
+  cfg(d){const c=S.cfg;if(d.k==='auto')c.auto=d.v==='1';else if(d.k==='setTimer')c.setTimer=d.v==='1';else c[d.k]=d.v;save();applyLook();render()},
   async bcopy(){const t=await backupText();toast(copyText(t)?'Backup copied ('+t.length.toLocaleString('en-IN')+' characters). Paste it somewhere safe.':'Could not copy')},
   async bshare(){const t=await backupText();if(window.Android&&Android.shareText)Android.shareText(t);else toast(copyText(t)?'Backup copied':'Share not available')},
   async bfile(){const t=await backupText();try{Android.shareBackupFile(t,'IBPS-CA-backup-'+ymd()+'.txt')}catch(e){toast('Could not make the file')}},
   bpick(){try{Android.pickBackupFile()}catch(e){toast('File picker not available')}},
   restore(){restoreFrom(($('#rtxt').value||'').trim())},
   reset(){modal('<b>Delete all progress?</b><div class="mu sm" style="margin-top:6px">This cannot be undone. Make a backup first if unsure.</div>',[{t:'Cancel'},{t:'Delete',cls:'or',f:()=>{const c=S.cfg;S=blank();S.cfg=c;save();toast('Progress reset');render()}}])},
-  upd(){if(window.Android)Android.checkUpdate()}
+  upd(){if(window.Android)Android.checkUpdate()},
+  gomocks(){go('mocks')},gosets(){go('sets')},
+  topen(d){const k=d.k,n=+d.n,r=S.tests[tkey(k,n)];T={k,n};II={k,n};if(r&&r.run)go('tx');else go('ti')},
+  tstart(){if(II)tStart(II.k,II.n)},
+  tpick(d){const run=curRun();if(!run)return;run.ans[run.i]=+d.i;save();$$('#main .opt').forEach((b,j)=>b.classList.toggle('sel',j===+d.i))},
+  tclear(){const run=curRun();if(!run)return;delete run.ans[run.i];save();$$('#main .opt').forEach(b=>b.classList.remove('sel'));toast('Response cleared')},
+  tnext(){const run=curRun(),d=T&&tdef(T.k,T.n);if(!run||!d)return;if(run.i>=d.q.length-1)tSubmitAsk();else tMove(run.i+1)},
+  tmark(){const run=curRun(),d=T&&tdef(T.k,T.n);if(!run||!d)return;run.mk[run.i]=!run.mk[run.i];if(run.i>=d.q.length-1){save();render();toast(run.mk[run.i]?'Marked for review':'Mark removed')}else tMove(run.i+1)},
+  tprev(){const run=curRun();if(run&&run.i>0)tMove(run.i-1)},
+  tpal(){tPalette()},tsubask(){tSubmitAsk()},
+  tjump(d){closeModal();tMove(+d.n)},
+  tres(d){if(!II)return;RV={k:II.k,n:II.n,a:+d.i};RF='all';go('tr')},
+  tagain(){if(RV)tStart(RV.k,RV.n)},
+  tlistback(){go(RV&&RV.k==='s'?'sets':'mocks')},
+  trev(){go('trv')},
+  rfilt(d){RF=d.v;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
+  rstarwrong(){const c=ctxAtt();if(!c)return;let n=0;c.d.q.forEach((qd,i)=>{const q=qOf(qd),a=c.att.ans[i];if(q&&a>=0&&a!==q[7]){const x=S.p[qd[0]]||(S.p[qd[0]]={a:0,c:0});if(!x.st){x.st=true;n++}}});save();toast(n?n+' questions starred':'Already starred');const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
+  rrevun(){const c=ctxAtt();if(!c)return;let n=0;c.d.q.forEach((qd,i)=>{if(c.att.ans[i]>=0||!qOf(qd))return;const x=S.p[qd[0]]||(S.p[qd[0]]={a:0,c:0});if(!x.rv){x.rv={d0:dnum(),k:0};delete x.m;n++}});save();toast(n?n+' added to revision':'Already in revision')}
 };
 document.addEventListener('click',e=>{
   if(autoPending){clearTimeout(autoT);autoPending=false;const sp=$('.fb.ok span');if(sp)sp.textContent='Correct'}
@@ -645,7 +903,9 @@ $('#main').addEventListener('touchend',e=>{
   if(autoPending){clearTimeout(autoT);autoPending=false}
   if(dx<0)A.next();else A.prev();
 },{passive:true});
-$('#back').addEventListener('click',()=>{history.length>1?history.back():go('home')});
+$('#back').addEventListener('click',()=>{
+  if(route()==='tx'){modal('<b>Leave the test?</b><div class="mu sm" style="margin-top:6px">Your answers are saved and the timer keeps running. Resume it from the Home screen or the test list.</div>',[{t:'Stay',cls:'or'},{t:'Leave',f:()=>{history.length>1?history.back():go('home')}}]);return}
+  history.length>1?history.back():go('home')});
 $('#gear').addEventListener('click',()=>go('settings'));
 
 render();
