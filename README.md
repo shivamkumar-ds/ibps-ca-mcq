@@ -1,6 +1,6 @@
 # IBPS CA MCQ
 
-Offline IBPS Clerk current-affairs MCQ practice app (bank v8: 9,663 questions, Feb–Dec 2026 + static GK + Oliveboard capsule + Mock Archive), 30 timed GA Mock Tests and Most Probable (4 sets × 150).
+Offline IBPS Clerk current-affairs MCQ practice app (FINAL bank v10: 11,673 questions, Feb–Dec 2026 + static GK + Oliveboard capsule + Mock Archive + 115 "Doubtful – Review"), 30 timed GA Mock Tests and Most Probable (4 sets × 150).
 
 - `overlay/android/app/src/main/assets/index.html` is the whole app (shown in a WebView).
 - `overlay/android/app/src/main/assets/data.js` holds the question bank.
@@ -30,3 +30,7 @@ Put the test files in `overlay/android/app/src/main/assets/tests/`:
 Score = marks of correct − 1/4 × marks of wrong (−0.3125 per wrong). The timer is based on the saved start time, so it stays right in the
 background, and an attempt in progress is resumed (or auto-submitted if time ran out) when the app is reopened. Answered questions also
 update the normal progress by id (a wrong answer goes into revision).
+
+## Doubtful – Review
+Questions with month "Doubtful – Review" (month_order 99, set "doubtful") have an answer that may be wrong. They show a yellow note
+with `review_reason`, are a separate filter at the end of the month list, and are left out of practice unless you pick that filter.

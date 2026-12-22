@@ -21,14 +21,15 @@ ASSETS = os.path.join(ROOT, 'overlay', 'android', 'app', 'src', 'main', 'assets'
 QDIR = os.path.join(ASSETS, 'questions')
 TDIR = os.path.join(ASSETS, 'tests')
 # order matters: the app stores the index of the set in data.js, never in saved progress
-SETS = ['core', 'filler', 'static', 'oliveboard', 'mock']
+SETS = ['core', 'filler', 'static', 'oliveboard', 'mock', 'doubtful']
 TOPIC_ORDER = ["Appointments", "Awards", "Summits/Events", "RBI/Banking", "Government Schemes", "Sports", "Economy", "Miscellaneous"]
 PERIODS = ['Static', 'Nov-Dec', 'Sep-Oct', 'Jun-Aug', 'Feb-May']
 SECTIONS = ['A', 'B']
 
 
 SUPERSEDED = {
-    'IBPS_Clerk_CA_MCQ_Bank_2026.json', 'IBPS_Clerk_Static_GK_MCQ_Bank.json', 'IBPS_Clerk_MCQ_Bank_v7.json',  # -> bank v8
+    'IBPS_Clerk_CA_MCQ_Bank_2026.json', 'IBPS_Clerk_Static_GK_MCQ_Bank.json', 'IBPS_Clerk_MCQ_Bank_v7.json',  # -> bank v10
+    'IBPS_Clerk_MCQ_Bank_v8.json',
     'IBPS_Clerk_Mains_49_GA_Mocks.json', 'IBPS_Clerk_100_GA_Practice_Sets.json',                           # -> 30 mocks, 4 x 150
 }
 
@@ -84,10 +85,16 @@ subtopics = sorted({q['subtopic'] for q in qs if q.get('subtopic')})
 ti = {t: i for i, t in enumerate(topics)}
 si = {s: i for i, s in enumerate(subtopics)}
 
-# compact rows: [id, month_order, set, q_no, topic, question, options, answer_index, explanation, high_yield, subtopic]
-rows = [[q['id'], q['month_order'], SETS.index(q['set']), q['q_no'], ti[q['topic']], q['question'], q['options'],
+# compact rows: [id, month_order, set, q_no, topic, question, options, answer_index, explanation, high_yield, subtopic
+#                (, review_reason, original month)   <- only for "Doubtful – Review" questions
+def row(q):
+    r = [q['id'], q['month_order'], SETS.index(q['set']), q['q_no'], ti[q['topic']], q['question'], q['options'],
          q['answer_index'], q['explanation'], 1 if q.get('high_yield') else 0,
-         si[q['subtopic']] if q.get('subtopic') else -1] for q in qs]
+         si[q['subtopic']] if q.get('subtopic') else -1]
+    if q.get('review_reason'):
+        r += [q['review_reason'], q.get('original_month') or '']
+    return r
+rows = [row(q) for q in qs]
 bank = {'title': 'IBPS Clerk Mains 2026 MCQ bank', 'total': len(rows), 'months': months, 'topics': topics,
         'subtopics': subtopics, 'sets': SETS, 'q': rows}
 out = os.path.join(ASSETS, 'data.js')
@@ -100,7 +107,8 @@ print(f'data.js: {len(rows)} questions, {len(months)} months, {len(subtopics)} s
 def test_rows(name, tname, t, default_marks):
     """-> compact test: {n, t, d, m, q: [[id, section index, marks, period index], ...]}"""
     where = f'{name} {tname}'
-    for k in ('questions', 'duration_minutes', 'total_marks'):
+    need = ('questions', 'duration_minutes', 'total_marks') if 'mock_no' in t else ('questions',)
+    for k in need:
         if k not in t:
             fail(f'{where}: missing "{k}"')
     qrows, total = [], 0
@@ -119,6 +127,7 @@ def test_rows(name, tname, t, default_marks):
             fail(f'{w}: period "{per}" is not one of {PERIODS}')
         total += marks
         qrows.append([q['id'], SECTIONS.index(sec) if sec else -1, marks, PERIODS.index(per) if per else -1])
+    t.setdefault('total_marks', total)          # Most Probable files may leave the total out
     if abs(total - t['total_marks']) > 1e-9:
         fail(f'{where}: marks add up to {total}, file says {t["total_marks"]}')
     return qrows
@@ -144,7 +153,7 @@ for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
     elif isinstance(d.get('sets'), list):
         # Most Probable sets: q rows get a 5th value, the index of static_group in tests['groups'] (-1 = none)
         for s in d['sets']:
-            qr = test_rows(name, f'set {s["set_no"]}', s, 1.25)
+            qr = test_rows(name, f'set {s["set_no"]}', s, s.get('marks_per_question', 1.25))
             for row, q in zip(qr, s['questions']):
                 g = q.get('static_group')
                 if g and g not in tests['groups']:
