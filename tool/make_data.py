@@ -30,7 +30,8 @@ SECTIONS = ['A', 'B']
 SUPERSEDED = {
     'IBPS_Clerk_CA_MCQ_Bank_2026.json', 'IBPS_Clerk_Static_GK_MCQ_Bank.json', 'IBPS_Clerk_MCQ_Bank_v7.json',  # -> bank v10
     'IBPS_Clerk_MCQ_Bank_v8.json',
-    'IBPS_Clerk_Mains_49_GA_Mocks.json', 'IBPS_Clerk_100_GA_Practice_Sets.json',                           # -> 30 mocks, 4 x 150
+    'IBPS_Clerk_Mains_49_GA_Mocks.json', 'IBPS_Clerk_100_GA_Practice_Sets.json',                           # -> 30 mocks, Most Probable
+    'IBPS_Clerk_Most_Probable_4x150.json',                                                                # -> 4 x 300
 }
 
 

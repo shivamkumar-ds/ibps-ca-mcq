@@ -24,7 +24,7 @@ All question files live in `overlay/android/app/src/main/assets/questions/`. Eac
 ## Mock tests and Most Probable
 Put the test files in `overlay/android/app/src/main/assets/tests/`:
 - Mocks: `IBPS_Clerk_Mains_30_GA_Mocks.json` = `{meta, mocks:[{mock_no,title,duration_minutes,total_marks,questions:[...]}]}`. 40 Q, 50 marks, 20 min, 1.25 marks each (no 2-mark section any more).
-- Most Probable: `IBPS_Clerk_Most_Probable_4x150.json` = `{meta, sets:[{set_no,title,covers,questions:[...]}]}`. In the app: Learn mode (answer after each tap, topic filter, only wrong) and Test mode in chunks of 40 (Q1–40, 41–80, 81–120, 121–150), 20 min each.
+- Most Probable: `IBPS_Clerk_Most_Probable_4x300.json` = `{meta, sets:[{set_no,title,covers,questions:[...]}]}`. In the app: Learn mode (answer after each tap, topic filter, only wrong) and Test mode in chunks of 40 inside each 150 (Top 150: Q1–40 … 121–150, Extra 150: Q151–190 … 271–300), 20 min each.
 
 `tool/make_data.py` checks that every question id exists in the bank and writes `assets/tests.js` (ids only, no duplicate text).
 Score = marks of correct − 1/4 × marks of wrong (−0.3125 per wrong). The timer is based on the saved start time, so it stays right in the

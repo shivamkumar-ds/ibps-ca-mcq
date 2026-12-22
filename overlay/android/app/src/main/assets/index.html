@@ -224,9 +224,6 @@ function tidy(){
     if(!s.ids.length){delete S.sessions[k];if(S.cur===k)S.cur=null;return}
     byTopic(s)});
   if(S.tv!==2){S.tests={};S.tv=2}
-  // Most Probable file changed -> earlier chunk-test attempts were on other questions: drop them
-  const mpv=(TS.mp||[]).map(st=>st.q.map(r=>r[0]).join(',')).join('|'),h=mpv.length+':'+[...mpv].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7);
-  if(S.mpv!==h){Object.keys(S.tests).forEach(k=>{if(k[0]==='p')delete S.tests[k]});S.mpv=h}
 }
 // Topic-wise numbering: RBI 1–5, Banking 6–10, Sports 11–15 ... Answers are kept; you stay on the same question.
 function byTopic(s){
@@ -583,7 +580,7 @@ document.addEventListener('input',e=>{
 const hasFile=()=>!!(window.Android&&Android.shareBackupFile&&Android.pickBackupFile);
 function backupObj(){
   const ses={};Object.keys(S.sessions).forEach(k=>{const s=S.sessions[k],res={};Object.keys(s.res||{}).forEach(id=>{res[id]={p:s.res[id].p,r:s.res[id].r}});ses[k]=Object.assign({},s,{res})});
-  return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,tests:S.tests,tv:S.tv,mpv:S.mpv,cur:S.cur}};
+  return {app:'ibps-ca-mcq',v:2,saved:new Date().toISOString(),state:{p:S.p,days:S.days,cfg:S.cfg,sessions:ses,tests:S.tests,tv:S.tv,mpc:S.mpc,cur:S.cur}};
 }
 const ZTAG='IBPSZ1:';
 function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
@@ -615,13 +612,25 @@ let T=null,RV=null,II=null;
    An attempt in progress is saved with its START TIME, so the countdown stays right in the background and after the app
    was closed. Answers are saved on every tap. When time is over the test is submitted by itself (even on the next launch). */
 const NEG=.25;                                          // negative marking = 1/4 of that question's marks
-const MPC=40;                                           // Most Probable test chunk size
-const MPL=[];(TS.mp||[]).forEach(st=>{for(let c=0;c*MPC<st.q.length;c++){const a=c*MPC,b=Math.min(st.q.length,a+MPC),q=st.q.slice(a,b);
-  MPL.push({n:st.n*10+c+1,set:st.n,a,b,t:'Most Probable '+st.n+' · Q'+(a+1)+'–'+b,d:20,m:Math.round(q.reduce((x,r)=>x+r[2],0)*100)/100,q})}});
+const MPC=40,MPB=150;                                  // Most Probable: tests of 40 inside each block of 150 (Top 150 / Extra 150)
+const MPL=[];(TS.mp||[]).forEach(st=>{let c=0;for(let B=0;B<st.q.length;B+=MPB){const E=Math.min(st.q.length,B+MPB);
+  for(let a=B;a<E;a+=MPC,c++){const b=Math.min(E,a+MPC),q=st.q.slice(a,b);
+  MPL.push({n:st.n*10+c+1,set:st.n,blk:B/MPB,a,b,t:'Most Probable '+st.n+' · Q'+(a+1)+'–'+b,d:20,m:Math.round(q.reduce((x,r)=>x+r[2],0)*100)/100,q})}}});
 const TKINDS={m:{list:TS.mocks||[],label:'Mock Test',noun:'mock'},p:{list:MPL,label:'Most Probable test',noun:'test'}};
 const TPER=TS.periods||[],SECN=['A','B'];
 const tkey=(k,n)=>k+n;
 const tdef=(k,n)=>(TKINDS[k]?TKINDS[k].list:[]).find(t=>t.n===n);
+// Keep a Most Probable test attempt only while its 40 questions are still the same ones.
+// (Phones that ran the 4 x 150 v2 file have S.mpv = V2: its Q1–150 tests are exactly the new Q1–150 ones.)
+const MPV2='7799:-998706118';
+const hs=str=>str.length+':'+[...str].reduce((a,c)=>(a*31+c.charCodeAt(0))|0,7);
+function mpCheck(src){
+  const old=src.mpc,cur={};MPL.forEach(t=>cur[tkey('p',t.n)]=hs(t.q.map(r=>r[0]).join(',')));
+  Object.keys(S.tests).forEach(k=>{if(k[0]!=='p')return;
+    const ok=k in cur&&(old?old[k]===cur[k]:src.mpv===MPV2);if(!ok)delete S.tests[k]});
+  S.mpc=cur;delete S.mpv;
+}
+mpCheck(S);
 const trec=(k,n)=>S.tests[tkey(k,n)]||(S.tests[tkey(k,n)]={runs:[],run:null});
 const fm=x=>String(Math.round(x*10000)/10000);    // 1.25 / 0.3125 / 10.9375 shown exactly
 const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(t/60))+':'+pad(t%60)};
@@ -803,7 +812,7 @@ function trview(){
 }
 
 /* ---------- Most Probable: 4 sets x 150 (learn mode + timed tests of 40) ---------- */
-let MPS=1,MPF={t:-1,w:false};
+let MPS=1,MPF={t:-1,w:false,b:-1};
 const mpSet=n=>(TS.mp||[]).find(st=>st.n===n);
 const mpTitle=()=>{const st=mpSet(MPS);return st?st.t.replace(/^Most Probable\s*[–-]\s*/,'MP '+st.n+' · '):'Most Probable'};
 const lastWrong=id=>{const x=S.p[id];return !!(x&&x.a&&x.l!=='c')};
@@ -820,7 +829,7 @@ function mplist(){
 }
 const mpTitleOf=st=>st.t.replace(/^Most Probable\s*[–-]\s*/,'Set '+st.n+': ');
 function mpIds(st){
-  return st.q.map(r=>r[0]).filter(id=>{if(!BYID.has(id))return false;const q=Q[BYID.get(id)];
+  return st.q.map(r=>r[0]).filter((id,i)=>{if(!BYID.has(id))return false;if(MPF.b>=0&&Math.floor(i/MPB)!==MPF.b)return false;const q=Q[BYID.get(id)];
     return (MPF.t<0||q[4]===MPF.t)&&(!MPF.w||lastWrong(id))});
 }
 function mpview(){
@@ -833,16 +842,17 @@ function mpview(){
     <div class="mu sm" style="margin-top:4px">${esc(st.cv)}</div>${mpBar(x,all.length)}
     <div class="mu sm" style="margin-top:6px">${x.d?pct(x.c,x.d)+'% right · '+x.w+' wrong (last answer)':'Not started'}</div></div>`;
   h+=`<div class="card"><h3>Learn mode</h3><div class="mu sm">Answer and explanation right after each tap. No timer.</div>
+    ${all.length>MPB?`<label>Part</label><div class="chips">${[[-1,'All '+all.length],[0,'Top 150 (Q1–150)'],[1,'Extra '+(all.length-MPB)+' (Q151–'+all.length+')']].map(([b,t])=>`<button class="chip ${MPF.b===b?'on':''}" data-a="mpb" data-b="${b}">${t}</button>`).join('')}</div>`:''}
     <label>Topic</label><div class="chips"><button class="chip ${MPF.t<0?'on':''}" data-a="mpt" data-t="-1">All ${all.length}</button>${tops.map(tc).join('')}</div>
     <div class="chips" style="margin-top:8px"><button class="chip ${MPF.w?'on':''}" data-a="mpw">${MPF.w?'✓ ':''}Show only wrong ${nw}</button></div>
     <button class="btn or ${ids.length?'':'dis'}" style="margin-top:12px" data-a="mplearn">${ic('play')} Learn ${ids.length} question${ids.length===1?'':'s'}</button></div>`;
-  h+=`<div class="card" style="padding:4px 14px 8px"><h3 style="margin-top:10px">Test mode · 20 min each</h3>`+MPL.filter(t=>t.set===st.n).map(t=>{const s2=tStatus('p',t);
-    return `<div class="sess"><div class="t"><b>Q${t.a+1}–${t.b}</b> <span class="mu sm">(${t.q.length} Q · ${fm(t.m)} marks)</span><div class="sm ${s2.cls==='ok'?'':'mu'}" style="${s2.cls==='ok'?'color:var(--ok);font-weight:600':s2.cls==='or'?'color:var(--or);font-weight:600':''}">${esc(s2.txt)}</div></div><button class="btn ${s2.btn==='Resume'?'or':'ghost'} small" style="width:auto;padding:8px 16px;min-height:40px" data-a="topen" data-k="p" data-n="${t.n}">${s2.btn}</button></div>`}).join('')+'</div>';
+  h+=`<div class="card" style="padding:4px 14px 8px"><h3 style="margin-top:10px">Test mode · 20 min each</h3>`+MPL.filter(t=>t.set===st.n).map((t,j,arr)=>{const s2=tStatus('p',t);
+    return (arr.length>4&&(j===0||arr[j-1].blk!==t.blk)?`<div class="mu sm" style="margin:12px 0 2px;font-weight:700;color:var(--pri)">${t.blk?'Extra 150 · Q'+(t.a+1)+'–'+arr[arr.length-1].b:'Top 150 · Q1–150'}</div>`:'')+`<div class="sess"><div class="t"><b>Q${t.a+1}–${t.b}</b> <span class="mu sm">(${t.q.length} Q · ${fm(t.m)} marks)</span><div class="sm ${s2.cls==='ok'?'':'mu'}" style="${s2.cls==='ok'?'color:var(--ok);font-weight:600':s2.cls==='or'?'color:var(--or);font-weight:600':''}">${esc(s2.txt)}</div></div><button class="btn ${s2.btn==='Resume'?'or':'ghost'} small" style="width:auto;padding:8px 16px;min-height:40px" data-a="topen" data-k="p" data-n="${t.n}">${s2.btn}</button></div>`}).join('')+'</div>';
   return h;
 }
 function mpLearn(){
   const st=mpSet(MPS);if(!st)return;const ids=mpIds(st);if(!ids.length){toast('No questions match');return}
-  const key='mp:'+st.n+':'+MPF.t+':'+(MPF.w?1:0),title='MP '+st.n+(MPF.t>=0?' · '+TOP[MPF.t]:'')+(MPF.w?' · wrong':'')+' · learn';
+  const key='mp:'+st.n+':'+MPF.t+':'+(MPF.w?1:0)+':'+MPF.b+':'+st.q.length,title='MP '+st.n+(MPF.b>=0?(MPF.b?' · Extra':' · Top 150'):'')+(MPF.t>=0?' · '+TOP[MPF.t]:'')+(MPF.w?' · wrong':'')+' · learn';
   const fresh=()=>startSession(ids,'practice',title,key),old=S.sessions[key];
   if(unfinished(old)&&!MPF.w)modal(`<b>You already started this</b><div class="mu sm" style="margin-top:6px">${esc(old.title)}: question ${old.i+1} of ${old.ids.length}.</div>`,[{t:'Start over',f:fresh},{t:'Resume',cls:'or',f:()=>openSession(key)}]);
   else fresh();
@@ -886,7 +896,7 @@ async function restoreFrom2(t){let o;
       modal('<b>This backup could not be read</b><div class="mu sm" style="margin-top:6px">'+(e.message==='cut'?'The text looks cut off: only '+t.length.toLocaleString('en-IN')+' characters arrived. Telegram splits text longer than 4,096 characters into several messages, and some keyboards cut long text. Use <b>Send backup file</b> instead: a file never gets cut.':e.message==='old'?'This phone\'s WebView is too old to open compressed backups. Update "Android System WebView" from the Play Store and try again.':'Paste the full backup text, starting with IBPSZ1: or {.')+'</div>',[{t:'OK',cls:'or'}]);return}
     if(!o||o.app!=='ibps-ca-mcq'||!o.state||!o.state.p){toast('That is not an IBPS CA backup');return}
     modal(`<b>Restore this backup?</b><div class="mu sm" style="margin-top:6px">It has ${Object.keys(o.state.p).length} questions of progress (saved ${esc((o.saved||'').slice(0,10))}). Your current progress will be replaced.</div>`,
-      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;clearPracticed();S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.tests=st.tv===2?(st.tests||{}):S.tests;if(st.mpv!==S.mpv)Object.keys(S.tests).forEach(k=>{if(k[0]==='p')delete S.tests[k]});Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));S.cur=st.cur||null;
+      [{t:'Cancel'},{t:'Restore',cls:'or',f:()=>{const st=o.state;S.p=st.p;clearPracticed();S.days=st.days||{};S.cfg=Object.assign(blankCfg(),st.cfg||{});S.sessions=st.sessions||{};S.tests=st.tv===2?(st.tests||{}):S.tests;mpCheck(st);Object.keys(S.sessions).forEach(k=>byTopic(S.sessions[k]));S.cur=st.cur||null;
         if(st.sess&&st.sess.ids){const s=st.sess;s.key='old';s.title=autoTitle(s.ids,s.title);S.sessions.old=s;S.cur='old'}
         save();applyLook();toast('Restored');render()}}])}
 window.onBackupFile=t=>restoreFrom(String(t||'').trim());
@@ -941,7 +951,8 @@ const A={
   reset(){modal('<b>Delete all progress?</b><div class="mu sm" style="margin-top:6px">This cannot be undone. Make a backup first if unsure.</div>',[{t:'Cancel'},{t:'Delete',cls:'or',f:()=>{const c=S.cfg;S=blank();S.cfg=c;save();toast('Progress reset');render()}}])},
   upd(){if(window.Android)Android.checkUpdate()},
   gomocks(){go('mocks')},gomp(){go('mp')},
-  mpopen(d){MPS=+d.n;MPF={t:-1,w:false};go('mps')},
+  mpopen(d){MPS=+d.n;MPF={t:-1,w:false,b:-1};go('mps')},
+  mpb(d){MPF.b=+d.b;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   mpt(d){MPF.t=+d.t;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   mpw(){MPF.w=!MPF.w;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   mplearn(){mpLearn()},
