@@ -21,7 +21,7 @@ ASSETS = os.path.join(ROOT, 'overlay', 'android', 'app', 'src', 'main', 'assets'
 QDIR = os.path.join(ASSETS, 'questions')
 TDIR = os.path.join(ASSETS, 'tests')
 # order matters: the app stores the index of the set in data.js, never in saved progress
-SETS = ['core', 'filler', 'static', 'oliveboard', 'mock', 'doubtful']
+SETS = ['core', 'filler', 'static', 'oliveboard', 'mock', 'doubtful', 'most_expected']
 TOPIC_ORDER = ["Appointments", "Awards", "Summits/Events", "RBI/Banking", "Government Schemes", "Sports", "Economy", "Miscellaneous"]
 PERIODS = ['Static', 'Nov-Dec', 'Sep-Oct', 'Jun-Aug', 'Feb-May']
 SECTIONS = ['A', 'B']
@@ -72,6 +72,30 @@ for path in files:
         merged[q['id']] = q
         origin[q['id']] = name
     print(f'{name}: {len(mcqs)} questions')
+
+# Test files may carry questions of their own that are not in the bank (e.g. Most Expected "ME-001"):
+# they join the bank under their own month, so progress, Revise and search work for them like for any question.
+for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
+    name = os.path.basename(path)
+    if name in SUPERSEDED:
+        continue
+    with open(path, encoding='utf-8') as fh:
+        d = json.load(fh)
+    added = 0
+    for t in (d.get('mocks') or []) + (d.get('sets') or []):
+        for q in t.get('questions', []):
+            if q.get('id') in merged or not q.get('question'):
+                continue
+            for k in ('id', 'month', 'month_order', 'set', 'q_no', 'topic', 'question', 'options', 'answer_index', 'explanation'):
+                if k not in q:
+                    fail(f'{name} question {q.get("id")}: missing "{k}"')
+            if q['set'] not in SETS:
+                fail(f'{name} question {q["id"]}: set "{q["set"]}" is not one of {SETS}')
+            merged[q['id']] = q
+            origin[q['id']] = name
+            added += 1
+    if added:
+        print(f'{name}: {added} questions added to the bank')
 
 qs = sorted(merged.values(), key=lambda q: (q['month_order'], q['q_no'], q['id']))
 # IBPS dropped the 2-mark statement section: every question is 1.25 marks, so the old label is shortened
@@ -134,7 +158,7 @@ def test_rows(name, tname, t, default_marks):
     return qrows
 
 
-tests = {'periods': PERIODS, 'groups': [], 'mocks': [], 'mp': []}
+tests = {'periods': PERIODS, 'groups': [], 'mocks': [], 'mocks2': [], 'mp': []}
 for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
     name = os.path.basename(path)
     if name in SUPERSEDED:
@@ -146,13 +170,17 @@ for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
     except Exception as e:
         fail(f'{name} is not valid JSON: {e}')
     if isinstance(d.get('mocks'), list):
+        key = 'mocks2' if 'v2' in name.lower() else 'mocks'      # "Mocks v2 (Recommended)" vs the old 30
         for m in d['mocks']:
-            tests['mocks'].append({'n': m['mock_no'], 't': m.get('title') or f'GA Mock {m["mock_no"]}',
+            tests[key].append({'n': m['mock_no'], 't': m.get('title') or f'GA Mock {m["mock_no"]}',
                                    'd': m['duration_minutes'], 'm': m['total_marks'],
                                    'q': test_rows(name, f'mock {m["mock_no"]}', m, 1)})
-        print(f'{name}: {len(d["mocks"])} mocks')
+        print(f'{name}: {len(d["mocks"])} mocks ({key})')
     elif isinstance(d.get('sets'), list):
         # Most Probable sets: q rows get a 5th value, the index of static_group in tests['groups'] (-1 = none)
+        # Most Expected (coaching PDF) sets become Set 5 and Set 6 and are listed first.
+        # Their q rows get a 6th value: 1 = NEW (in_app_bank "no": this news is not in the bank).
+        extra = 'most_expected' in name.lower()
         for s in d['sets']:
             qr = test_rows(name, f'set {s["set_no"]}', s, s.get('marks_per_question', 1.25))
             for row, q in zip(qr, s['questions']):
@@ -160,16 +188,19 @@ for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
                 if g and g not in tests['groups']:
                     tests['groups'].append(g)
                 row.append(tests['groups'].index(g) if g else -1)
-            tests['mp'].append({'n': s['set_no'], 't': s.get('title') or f'Most Probable {s["set_no"]}',
-                                'cv': s.get('covers') or '', 'm': s['total_marks'], 'q': qr})
+                row.append(1 if q.get('in_app_bank') == 'no' else 0)
+            n = s['set_no'] + 4 if extra else s['set_no']
+            title = f'Most Expected Part {s["set_no"]}' if extra else (s.get('title') or f'Most Probable {n}')
+            cover = s.get('covers') or ('From the coaching PDF "Most Expected CA MCQ" · NEW = not in your bank' if extra else '')
+            tests['mp'].append({'n': n, 't': title, 'cv': cover, 'm': s['total_marks'], 'q': qr, 'first': 1 if extra else 0})
         print(f'{name}: {len(d["sets"])} Most Probable sets')
     else:
         fail(f'{name} has neither a "mocks" nor a "sets" list')
-for k in ('mocks', 'mp'):
+for k in ('mocks', 'mocks2', 'mp'):
     nums = [t['n'] for t in tests[k]]
     if len(nums) != len(set(nums)):
         fail(f'duplicate numbers in {k}')
-    tests[k].sort(key=lambda t: t['n'])
+    tests[k].sort(key=lambda t: (-t.get('first', 0), t['n']))
 with open(os.path.join(ASSETS, 'tests.js'), 'w', encoding='utf-8') as fh:
     fh.write('window.TESTS=' + json.dumps(tests, ensure_ascii=False, separators=(',', ':')) + ';\n')
-print(f'tests.js: {len(tests["mocks"])} mocks, {len(tests["mp"])} Most Probable sets')
+print(f'tests.js: {len(tests["mocks2"])} mocks v2, {len(tests["mocks"])} old mocks, {len(tests["mp"])} Most Probable sets')

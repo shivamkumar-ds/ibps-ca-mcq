@@ -34,3 +34,10 @@ update the normal progress by id (a wrong answer goes into revision).
 ## Doubtful – Review
 Questions with month "Doubtful – Review" (month_order 99, set "doubtful") have an answer that may be wrong. They show a yellow note
 with `review_reason`, are a separate filter at the end of the month list, and are left out of practice unless you pick that filter.
+
+## Mocks v2 and Most Expected (25 Dec)
+- `tests/IBPS_Clerk_Mains_20_GA_Mocks_v2.json` (file name contains "v2") → "Mocks v2 (Recommended)" at the top of Mock Tests;
+  the old 30 are under "Old Mocks (v1)" (tap to open). Attempts are kept separately (keys v1..v20 / m1..m30).
+- `tests/IBPS_Clerk_Most_Expected_Extra_Set.json` → Set 5 and Set 6 in Most Probable, listed first. Its 147 questions are
+  not in the bank, so make_data.py adds them to the bank as month "Most Expected (Coaching)" (they work in Revise, search,
+  stats). `in_app_bank: "no"` shows a NEW badge.

@@ -135,6 +135,10 @@ html.dark .toast{background:#e8ebf3;color:#111}
 .qtxt,.rd .q,.ex,.opt span{white-space:pre-line}
 .rvw{display:flex;gap:8px;align-items:flex-start;background:var(--unbg);color:var(--un);border:1px solid var(--un);border-left-width:4px;border-radius:10px;padding:8px 10px;margin:8px 0 4px;font-size:13.5px;line-height:1.4}
 .rvw svg{flex:0 0 auto;width:18px;height:18px;margin-top:1px}.rvw i{opacity:.85}
+.newb{display:inline-block;background:var(--or);color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px;border-radius:6px;padding:2px 7px;vertical-align:middle}
+.newrow{display:flex;gap:8px;align-items:center;margin:8px 0 2px;font-size:12.5px;color:var(--mu)}
+.msec{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 4px;font-weight:800;color:var(--pri)}
+.msec .mu{font-weight:500}
 /* mock / practice-set tests */
 .tile{cursor:pointer;margin:0}.tiles{margin-bottom:12px}
 .ins{margin:0 0 4px;padding-left:18px;font-size:14px}.ins li{margin:5px 0}
@@ -177,9 +181,12 @@ html.dark .st.m{background:#2c2250;color:#cdb8ff}
 const B=window.BANK, Q=B.q, MON=B.months, TOP=B.topics, SUB=B.subtopics||[];
 const TS=window.TESTS||{mocks:[],mp:[],periods:[],groups:[]};   // 30 mock tests + Most Probable 4 x 150 (tests.js)
 const DOUBT=99;                                                          // month "Doubtful – Review": answer may be wrong
-const monLabel=m=>+m===DOUBT?'Doubtful':(+m===0||+m===13)?MON[m]:MON[m].slice(0,3);   // "Static GK" / "Mock Archive" stay whole, months shortened
+const monLabel=m=>+m===DOUBT?'Doubtful':+m===14?'Most Expected':(+m===0||+m===13)?MON[m]:MON[m].slice(0,3);   // "Static GK" / "Mock Archive" stay whole, months shortened
 // yellow note on a doubtful question (row[11] = review_reason, row[12] = month it came from)
-const warnNote=q=>q[11]?`<div class="rvw">${ic('alert')}<span><b>Doubtful – check before relying on it.</b> ${esc(q[11])}${q[12]?` <i>(was in ${esc(q[12])})</i>`:''}</span></div>`:'';
+// NEW badge: Most Expected questions whose news is not in the main bank (in_app_bank "no"; row[5] of a Most Probable set)
+const NEWQ=new Set();((window.TESTS||{}).mp||[]).forEach(st=>st.q.forEach(r=>{if(r[5]===1)NEWQ.add(r[0])}));
+const newTag=id=>NEWQ.has(id)?'<span class="newb">NEW</span>':'';
+const warnNote=q=>(NEWQ.has(q[0])?`<div class="newrow">${newTag(q[0])}<span>Not in your main bank yet</span></div>`:'')+(q[11]?`<div class="rvw">${ic('alert')}<span><b>Doubtful – check before relying on it.</b> ${esc(q[11])}${q[12]?` <i>(was in ${esc(q[12])})</i>`:''}</span></div>`:'');
 const subOf=q=>(q[10]!=null&&q[10]>=0)?SUB[q[10]]:'';
 const SETNAME=['Core (Jun–Nov)','Filler (Feb–May)','Static GK','Oliveboard capsule','Mock archive','Doubtful – review'];
 const BYID=new Map(Q.map((r,i)=>[r[0],i]));
@@ -358,7 +365,7 @@ function render(){
   const full=r==='q'||r==='read'||FULLT.includes(r);
   $('#back').style.display=(full||r==='settings'||r==='mocks'||r==='mp'||r==='mps')?'block':'none';
   $('#tabs').style.display=full?'none':'flex';bars();
-  const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings,mocks:()=>tlist('m'),mp:mplist,mps:mpview,ti:tiview,tx:txview,tr:trview,trv:trev})[r]();
+  const m=$('#main');m.innerHTML=({home,practice,q:qview,read:readView,revise,search,stats,settings,mocks:mocksView,mp:mplist,mps:mpview,ti:tiview,tx:txview,tr:trview,trv:trev})[r]();
   m.scrollTop=0;if(r==='search'){bindSearch()}
   if(r==='tx')startTimer();
   if(expiredNote){toast(expiredNote);expiredNote=''}
@@ -615,8 +622,8 @@ const NEG=.25;                                          // negative marking = 1/
 const MPC=40,MPB=150;                                  // Most Probable: tests of 40 inside each block of 150 (Top 150 / Extra 150)
 const MPL=[];(TS.mp||[]).forEach(st=>{let c=0;for(let B=0;B<st.q.length;B+=MPB){const E=Math.min(st.q.length,B+MPB);
   for(let a=B;a<E;a+=MPC,c++){const b=Math.min(E,a+MPC),q=st.q.slice(a,b);
-  MPL.push({n:st.n*10+c+1,set:st.n,blk:B/MPB,a,b,t:'Most Probable '+st.n+' · Q'+(a+1)+'–'+b,d:20,m:Math.round(q.reduce((x,r)=>x+r[2],0)*100)/100,q})}}});
-const TKINDS={m:{list:TS.mocks||[],label:'Mock Test',noun:'mock'},p:{list:MPL,label:'Most Probable test',noun:'test'}};
+  MPL.push({n:st.n*10+c+1,set:st.n,blk:B/MPB,a,b,t:(st.n>4?st.t:'Most Probable '+st.n)+' · Q'+(a+1)+'–'+b,d:20,m:Math.round(q.reduce((x,r)=>x+r[2],0)*100)/100,q})}}});
+const TKINDS={v:{list:TS.mocks2||[],label:'Mock Test v2',noun:'mock'},m:{list:TS.mocks||[],label:'Mock Test',noun:'mock'},p:{list:MPL,label:'Most Probable test',noun:'test'}};
 const TPER=TS.periods||[],SECN=['A','B'];
 const tkey=(k,n)=>k+n;
 const tdef=(k,n)=>(TKINDS[k]?TKINDS[k].list:[]).find(t=>t.n===n);
@@ -685,7 +692,7 @@ function tStatus(k,t){
 }
 function testResume(){
   const out=[];
-  ['m','p'].forEach(k=>TKINDS[k].list.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.run)out.push({k,t,run:r.run})}));
+  ['v','m','p'].forEach(k=>TKINDS[k].list.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.run)out.push({k,t,run:r.run})}));
   if(!out.length)return '';
   return `<div class="card" style="border:2px solid var(--or)"><h3>${ic('play')} Test in progress</h3>${out.map(o=>`<div class="sess"><div class="t"><b>${esc(o.t.t)}</b><div class="mu sm">${Object.keys(o.run.ans).length} of ${o.t.q.length} answered · ${o.run.dur?mmss(left(o.run))+' left':'untimed'}</div></div><button class="btn or small" style="width:auto;padding:9px 16px" data-a="topen" data-k="${o.k}" data-n="${o.t.n}">Resume</button></div>`).join('')}</div>`;
 }
@@ -693,12 +700,25 @@ function testTiles(){
   const tile=(k,go,ttl)=>{const L=TKINDS[k].list;if(!L.length)return '';
     let done=0,best=0;L.forEach(t=>{const r=S.tests[tkey(k,t.n)];if(r&&r.runs.length){done++;best=Math.max(best,...r.runs.map(a=>a.sc))}});
     return `<div class="card tile" data-a="${go}"><b>${ttl} (${L.length})</b><div class="mu sm">${done?done+' done · best '+fm(best)+' / '+L[0].m:'Not started'}</div></div>`};
-  let h=tile('m','gomocks','Mock Tests');
+  let h='';
+  { const V=TKINDS.v.list,M=TKINDS.m.list;let done=0,best=0;V.forEach(t=>{const r=S.tests[tkey('v',t.n)];if(r&&r.runs.length){done++;best=Math.max(best,...r.runs.map(a=>a.sc))}});
+    if(V.length||M.length)h+=`<div class="card tile" data-a="gomocks"><b>Mock Tests (${V.length?V.length+' new'+(M.length?' + '+M.length+' old':''):M.length})</b><div class="mu sm">${V.length?(done?'v2: '+done+' done · best '+fm(best)+' / '+V[0].m:'v2 not started'):'Not started'}</div></div>`; }
   if((TS.mp||[]).length){const ids=[].concat(...TS.mp.map(st=>st.q.map(r=>r[0]))),x=mpStat(ids);
-    h+=`<div class="card tile" data-a="gomp"><b>Most Probable (${TS.mp.length} × ${TS.mp[0].q.length})</b><div class="mu sm">${x.d?x.d+' / '+ids.length+' done · '+pct(x.c,x.d)+'% right':'Not started'}</div></div>`}
+    h+=`<div class="card tile" data-a="gomp"><b>Most Probable + Expected (${TS.mp.length} sets)</b><div class="mu sm">${x.d?x.d+' / '+ids.length+' done · '+pct(x.c,x.d)+'% right':'Not started'}</div></div>`}
   return h?`<div class="grid2 tiles">${h}</div>`:'';
 }
 
+/* Mock Tests screen: Mocks v2 (Recommended) on top, the old 30 in a section that opens on tap */
+let OLDOPEN=false;
+function mocksView(){
+  const V=TKINDS.v.list,M=TKINDS.m.list;
+  if(!V.length)return tlist('m');
+  let h=`<div class="msec"><span>Mocks v2 (Recommended)</span><span class="mu sm">${V.length} mocks</span></div>`+tlist('v');
+  if(M.length){let done=0;M.forEach(t=>{const r=S.tests[tkey('m',t.n)];if(r&&r.runs.length)done++});
+    h+=`<div class="card tile" data-a="oldmocks" style="margin-top:16px"><div class="row" style="align-items:center"><b>Old Mocks (v1)</b><span class="mu sm">${M.length} mocks · ${done} done ${OLDOPEN?'▲':'▼'}</span></div></div>`;
+    if(OLDOPEN)h+=tlist('m');}
+  return h;
+}
 /* list of all mocks / sets */
 function tlist(k){
   const L=TKINDS[k].list;if(!L.length)return '<div class="card mu">No tests in this build.</div>';
@@ -707,7 +727,7 @@ function tlist(k){
   const d0=L[0];
   let h=`<div class="card"><div class="row" style="align-items:center"><b>${done} of ${L.length} attempted</b><span class="mu sm" style="text-align:right">${done?'last-attempt average '+fm(sum/done)+' / '+d0.m:''}</span></div>
     <div class="bar" style="margin-top:8px"><i style="width:${pct(done,L.length)}%"></i></div>
-    <div class="mu sm" style="margin-top:8px">${d0.q.length} questions · ${d0.m} marks · ${k==='m'?d0.d+' minutes (timer always on)':d0.d+' minutes (timer can be switched off)'} · negative marking 1/4</div>
+    <div class="mu sm" style="margin-top:8px">${d0.q.length} questions · ${d0.m} marks · ${d0.d} minutes (timer always on) · negative marking 1/4</div>
     ${next?`<button class="btn or small" style="margin-top:10px" data-a="topen" data-k="${k}" data-n="${next.n}">Start next new one: ${esc(next.t)}</button>`:''}</div>`;
   h+='<div class="card" style="padding:4px 14px">'+L.map(t=>{const s=tStatus(k,t);
     return `<div class="sess"><div class="t"><b>${esc(t.t)}</b><div class="sm ${s.cls==='ok'?'':'mu'}" style="${s.cls==='ok'?'color:var(--ok);font-weight:600':s.cls==='or'?'color:var(--or);font-weight:600':''}">${esc(s.txt)}</div></div><button class="btn ${s.btn==='Resume'?'or':'ghost'} small" style="width:auto;padding:8px 16px;min-height:40px" data-a="topen" data-k="${k}" data-n="${t.n}">${s.btn}</button></div>`}).join('')+'</div>';
@@ -814,20 +834,21 @@ function trview(){
 /* ---------- Most Probable: 4 sets x 150 (learn mode + timed tests of 40) ---------- */
 let MPS=1,MPF={t:-1,w:false,b:-1};
 const mpSet=n=>(TS.mp||[]).find(st=>st.n===n);
-const mpTitle=()=>{const st=mpSet(MPS);return st?st.t.replace(/^Most Probable\s*[–-]\s*/,'MP '+st.n+' · '):'Most Probable'};
+const mpTitle=()=>{const st=mpSet(MPS);return st?(st.n>4?'Set '+st.n+' – '+st.t:st.t.replace(/^Most Probable\s*[–-]\s*/,'MP '+st.n+' · ')):'Most Probable'};
 const lastWrong=id=>{const x=S.p[id];return !!(x&&x.a&&x.l!=='c')};
 function mpStat(ids){let d=0,c=0,w=0;ids.forEach(id=>{const x=S.p[id];if(x&&x.a){d++;if(x.l==='c')c++;else w++}});return {d,c,w}}
 function mpBar(x,n){return `<div class="bar" style="margin-top:8px;display:flex;overflow:hidden"><i style="width:${n?x.c*100/n:0}%;background:var(--ok);border-radius:0"></i><i style="width:${n?x.w*100/n:0}%;background:var(--bad);border-radius:0"></i></div>`}
+const nNew=st=>st.q.filter(r=>r[5]===1).length;
 function mplist(){
   const L=TS.mp||[];if(!L.length)return '<div class="card mu">No Most Probable sets in this build.</div>';
-  let h=`<div class="card mu sm">The questions most likely to come, ${L[0].q.length} per set, grouped by topic. <b>Learn</b> shows the answer right after each tap. <b>Test</b> is 40 questions in 20 minutes, marked like the exam (1.25 each, −0.3125 for a wrong answer).</div>`;
+  let h=`<div class="card mu sm">The questions most likely to come, grouped by topic. Sets 5–6 are the coaching PDF's Most Expected questions (<span class="newb">NEW</span> = not in your bank). <b>Learn</b> shows the answer right after each tap. <b>Test</b> is 40 questions in 20 minutes, marked like the exam (1.25 each, −0.3125 for a wrong answer).</div>`;
   h+=L.map(st=>{const ids=st.q.map(r=>r[0]),x=mpStat(ids),tests=MPL.filter(t=>t.set===st.n),tdone=tests.filter(t=>{const r=S.tests[tkey('p',t.n)];return r&&r.runs.length}).length;
     return `<div class="card tile" data-a="mpopen" data-n="${st.n}"><div class="row" style="align-items:baseline"><b>${esc(mpTitleOf(st))}</b><span class="sm" style="text-align:right;white-space:nowrap"><b>${x.d}</b> / ${ids.length}</span></div>
       <div class="mu sm" style="margin-top:4px">${esc(st.cv)}</div>${mpBar(x,ids.length)}
-      <div class="mu sm" style="margin-top:6px">${x.d?pct(x.c,x.d)+'% right · '+x.w+' wrong':'Not started'} · tests ${tdone}/${tests.length} done</div></div>`}).join('');
+      <div class="mu sm" style="margin-top:6px">${x.d?pct(x.c,x.d)+'% right · '+x.w+' wrong':'Not started'} · tests ${tdone}/${tests.length} done${nNew(st)?` · <span class="newb">${nNew(st)} NEW</span>`:''}</div></div>`}).join('');
   return h;
 }
-const mpTitleOf=st=>st.t.replace(/^Most Probable\s*[–-]\s*/,'Set '+st.n+': ');
+const mpTitleOf=st=>st.n>4?'Set '+st.n+' – '+st.t:st.t.replace(/^Most Probable\s*[–-]\s*/,'Set '+st.n+': ');
 function mpIds(st){
   return st.q.map(r=>r[0]).filter((id,i)=>{if(!BYID.has(id))return false;if(MPF.b>=0&&Math.floor(i/MPB)!==MPF.b)return false;const q=Q[BYID.get(id)];
     return (MPF.t<0||q[4]===MPF.t)&&(!MPF.w||lastWrong(id))});
@@ -852,7 +873,7 @@ function mpview(){
 }
 function mpLearn(){
   const st=mpSet(MPS);if(!st)return;const ids=mpIds(st);if(!ids.length){toast('No questions match');return}
-  const key='mp:'+st.n+':'+MPF.t+':'+(MPF.w?1:0)+':'+MPF.b+':'+st.q.length,title='MP '+st.n+(MPF.b>=0?(MPF.b?' · Extra':' · Top 150'):'')+(MPF.t>=0?' · '+TOP[MPF.t]:'')+(MPF.w?' · wrong':'')+' · learn';
+  const key='mp:'+st.n+':'+MPF.t+':'+(MPF.w?1:0)+':'+MPF.b+':'+st.q.length,title=(st.n>4?'Set ':'MP ')+st.n+(MPF.b>=0?(MPF.b?' · Extra':' · Top 150'):'')+(MPF.t>=0?' · '+TOP[MPF.t]:'')+(MPF.w?' · wrong':'')+' · learn';
   const fresh=()=>startSession(ids,'practice',title,key),old=S.sessions[key];
   if(unfinished(old)&&!MPF.w)modal(`<b>You already started this</b><div class="mu sm" style="margin-top:6px">${esc(old.title)}: question ${old.i+1} of ${old.ids.length}.</div>`,[{t:'Start over',f:fresh},{t:'Resume',cls:'or',f:()=>openSession(key)}]);
   else fresh();
@@ -967,7 +988,8 @@ const A={
   tjump(d){closeModal();tMove(+d.n)},
   tres(d){if(!II)return;RV={k:II.k,n:II.n,a:+d.i};RF='all';go('tr')},
   tagain(){if(RV)tStart(RV.k,RV.n)},
-  tlistback(){if(RV&&RV.k==='p'){MPS=Math.floor(RV.n/10);go('mps')}else go('mocks')},
+  tlistback(){if(RV&&RV.k==='p'){MPS=Math.floor(RV.n/10);go('mps')}else{if(RV&&RV.k==='m')OLDOPEN=true;go('mocks')}},
+  oldmocks(){OLDOPEN=!OLDOPEN;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   trev(){go('trv')},
   rfilt(d){RF=d.v;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   rstarwrong(){const c=ctxAtt();if(!c)return;let n=0;c.d.q.forEach((qd,i)=>{const q=qOf(qd),a=c.att.ans[i];if(q&&a>=0&&a!==q[7]){const x=S.p[qd[0]]||(S.p[qd[0]]={a:0,c:0});if(!x.st){x.st=true;n++}}});save();toast(n?n+' questions starred':'Already starred');const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
