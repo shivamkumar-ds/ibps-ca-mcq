@@ -181,7 +181,7 @@ html.dark .st.m{background:#2c2250;color:#cdb8ff}
 const B=window.BANK, Q=B.q, MON=B.months, TOP=B.topics, SUB=B.subtopics||[];
 const TS=window.TESTS||{mocks:[],mp:[],periods:[],groups:[]};   // 30 mock tests + Most Probable 4 x 150 (tests.js)
 const DOUBT=99;                                                          // month "Doubtful – Review": answer may be wrong
-const monLabel=m=>+m===DOUBT?'Doubtful':+m===14?'Most Expected':(+m===0||+m===13)?MON[m]:MON[m].slice(0,3);   // "Static GK" / "Mock Archive" stay whole, months shortened
+const monLabel=m=>+m===DOUBT?'Doubtful':+m===14?'Most Expected':+m===15?'Final Strike':(+m===0||+m===13)?MON[m]:MON[m].slice(0,3);   // "Static GK" / "Mock Archive" stay whole, months shortened
 // yellow note on a doubtful question (row[11] = review_reason, row[12] = month it came from)
 // NEW badge: Most Expected questions whose news is not in the main bank (in_app_bank "no"; row[5] of a Most Probable set)
 const NEWQ=new Set();((window.TESTS||{}).mp||[]).forEach(st=>st.q.forEach(r=>{if(r[5]===1)NEWQ.add(r[0])}));
@@ -390,7 +390,6 @@ function home(){
   h+=`<div class="card">${exam}</div>`;
   h+=`<div class="card res"><div class="ring"><svg width="96" height="96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="var(--track)" stroke-width="9"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${n>=goal?'var(--ok)':'var(--or)'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg><div>${n}<small>/ ${goal}</small></div></div>
    <div style="flex:1"><b>Today</b><div class="mu sm">${dd.c} correct · ${dd.u} unsure · ${n-dd.c-dd.u} wrong</div><div class="mu sm">Accuracy ${pct(dd.c+dd.u,n)}% · ${streak()} day streak</div></div></div>`;
-  if(dl>=0&&dl<=3){const fs=finalSet().length;h+=`<div class="banner"><b>Last ${dl+1} day${dl?'s':''}: final revision.</b> Only what matters: your wrong, unsure and starred questions plus unseen high-yield ones.<button class="btn or small" style="margin-top:8px" data-a="final">Start final set (${fs})</button></div>`}
   h+=`<div class="grid2" style="margin-bottom:12px"><button class="btn" data-a="q10">${ic('bolt')} Quick 10</button><button class="btn" data-a="q15">${ic('bolt')} Quick 15</button></div>`;
   h+=testTiles();
   h+=reviseButtons(due);
@@ -398,9 +397,12 @@ function home(){
   h+=`<div class="card"><div class="row" style="align-items:center"><b>Bank progress</b><span class="mu sm" style="text-align:right">${att} / ${tot} seen</span></div><div class="bar" style="margin-top:8px"><i style="width:${pct(att,tot)}%"></i></div></div>`;
   return h;
 }
+// Revise (due, 25 at a time) + revise everything you starred
+const starIds=()=>Q.filter(q=>S.p[q[0]]&&S.p[q[0]].st).map(q=>q[0]);
 function reviseButtons(due){
-  if(!due)return `<button class="btn ghost dis" style="margin-bottom:12px">${ic('repeat')} Revision due: 0</button>`;
-  return `<div class="row" style="margin-bottom:12px">${due>CHUNK?`<button class="btn or" data-a="due" data-n="${CHUNK}">${ic('repeat')} Revise ${CHUNK}</button>`:''}<button class="btn ${due>CHUNK?'ghost':'or'}" data-a="due" data-n="0">${due>CHUNK?'All '+due+' due':ic('repeat')+' Revision due: '+due}</button></div>`;
+  const st=starIds().length;
+  const left=due?`<button class="btn or" data-a="due" data-n="${due>CHUNK?CHUNK:0}">${ic('repeat')} Revise ${due>CHUNK?CHUNK+' of '+due:due} due</button>`:`<button class="btn ghost dis">${ic('repeat')} Revision due: 0</button>`;
+  return `<div class="row" style="margin-bottom:12px">${left}<button class="btn ${st?'ghost':'ghost dis'}" data-a="revstar">★ Starred (${st})</button></div>`;
 }
 function scopeText(){return esc(scopeLabel(Object.assign({},S.flt,{wrong:false,star:false,unseen:false})))+` <span class="mu">(${pool(Object.assign({},S.flt,{wrong:false,star:false})).length} questions)</span>`}
 function streak(){let s=0,d=dnum();if(!(S.days[fromDnum(d)]||{}).n)d--;while((S.days[fromDnum(d)]||{}).n){s++;d--}return s}
@@ -506,16 +508,14 @@ function revise(){
   const due=dueIds(),t=dnum();let stage=[0,0,0],up={},mast=0;
   Object.keys(S.p).forEach(id=>{const x=S.p[id];if(!BYID.has(id))return;if(x.m)mast++;if(x.rv){stage[x.rv.k]++;const d=x.rv.d0+OFF[x.rv.k];if(d>t&&d<=t+7)up[d]=(up[d]||0)+1}});
   const weak=Q.filter(q=>isWeak(S.p[q[0]])).length,star=Q.filter(q=>S.p[q[0]]&&S.p[q[0]].st).length;
-  const fs=finalSet().length,dl=daysLeft();
-  let h=`<div class="card"><h3>How revision works</h3><div class="mu sm">Every wrong or unsure question comes back <b>1, 3 and 7 days</b> after you missed it. Answer it right at each step and it is cleared. Miss it again and the schedule restarts.<br>Answer it right in <b>Practice</b>, Quick or the final set and it is cleared straight away.</div></div>`;
+  let h=`<div class="card"><h3>How revision works</h3><div class="mu sm">Every wrong or unsure question comes back <b>1, 3 and 7 days</b> after you missed it. Answer it right at each step and it is cleared. Miss it again and the schedule restarts.<br>Answer it right in <b>Practice</b>, Quick, a mock or a set and it is cleared straight away.</div></div>`;
   h+=reviseButtons(due.length);
   h+=`<div class="card"><h3>${ic('book')} Read quickly</h3><div class="mu sm">See question, answer and explanation together, no tapping. Good for a fast pass before practising.</div>
   <div class="row" style="margin-top:10px"><button class="btn ghost small ${due.length?'':'dis'}" data-a="readk" data-k="due">Due now (${due.length})</button><button class="btn ghost small ${weak?'':'dis'}" data-a="readk" data-k="wrong">Wrong / unsure (${weak})</button></div>
   <button class="btn ghost small ${star?'':'dis'}" style="margin-top:8px" data-a="readk" data-k="star">★ Starred (${star})</button></div>`;
   h+=`<div class="card"><h3>Your revision pile</h3><div class="grid2 sm"><div>Waiting for day 1: <b>${stage[0]}</b></div><div>Waiting for day 3: <b>${stage[1]}</b></div><div>Waiting for day 7: <b>${stage[2]}</b></div><div>Cleared: <b>${mast}</b></div></div>
   <div class="mu sm" style="margin-top:8px">Due in the next 7 days: ${Object.keys(up).length?Object.keys(up).sort((a,b)=>a-b).map(d=>`${fromDnum(+d).slice(5)}: <b>${up[d]}</b>`).join(' · '):'nothing'}</div></div>
-  <div class="card" ${dl>=0&&dl<=3?'style="border-color:var(--or)"':''}><h3>Last 3 days mode</h3><div class="mu sm">For the final days before the exam: everything you got wrong or marked unsure, your starred questions, and unseen high-yield (Nov) questions. No fresh material.</div>
-  <button class="btn ${fs?'or':'ghost dis'}" style="margin-top:10px" data-a="final">Start final set (${fs})</button>${dl>3?`<div class="mu sm" style="margin-top:6px">Exam is ${dl} days away. Available any time.</div>`:''}</div>`;
+`;
   return h;
 }
 
@@ -622,7 +622,7 @@ const NEG=.25;                                          // negative marking = 1/
 const MPC=40,MPB=150;                                  // Most Probable: tests of 40 inside each block of 150 (Top 150 / Extra 150)
 const MPL=[];(TS.mp||[]).forEach(st=>{let c=0;for(let B=0;B<st.q.length;B+=MPB){const E=Math.min(st.q.length,B+MPB);
   for(let a=B;a<E;a+=MPC,c++){const b=Math.min(E,a+MPC),q=st.q.slice(a,b);
-  MPL.push({n:st.n*10+c+1,set:st.n,blk:B/MPB,a,b,t:(st.n>4?st.t:'Most Probable '+st.n)+' · Q'+(a+1)+'–'+b,d:20,m:Math.round(q.reduce((x,r)=>x+r[2],0)*100)/100,q})}}});
+  MPL.push({n:c<9?st.n*10+c+1:st.n*1000+c+1,set:st.n,blk:B/MPB,a,b,t:(st.n>4?st.t:'Most Probable '+st.n)+' · Q'+(a+1)+'–'+b,d:20,m:Math.round(q.reduce((x,r)=>x+r[2],0)*100)/100,q})}}});
 const TKINDS={v:{list:TS.mocks2||[],label:'Mock Test v2',noun:'mock'},m:{list:TS.mocks||[],label:'Mock Test',noun:'mock'},p:{list:MPL,label:'Most Probable test',noun:'test'}};
 const TPER=TS.periods||[],SECN=['A','B'];
 const tkey=(k,n)=>k+n;
@@ -703,7 +703,7 @@ function testTiles(){
   let h='';
   { const V=TKINDS.v.list,M=TKINDS.m.list;let done=0,best=0;V.forEach(t=>{const r=S.tests[tkey('v',t.n)];if(r&&r.runs.length){done++;best=Math.max(best,...r.runs.map(a=>a.sc))}});
     if(V.length||M.length)h+=`<div class="card tile" data-a="gomocks"><b>Mock Tests (${V.length?V.length+' new'+(M.length?' + '+M.length+' old':''):M.length})</b><div class="mu sm">${V.length?(done?'v2: '+done+' done · best '+fm(best)+' / '+V[0].m:'v2 not started'):'Not started'}</div></div>`; }
-  if((TS.mp||[]).length){const ids=[].concat(...TS.mp.map(st=>st.q.map(r=>r[0]))),x=mpStat(ids);
+  if((TS.mp||[]).length){const ids=[...new Set([].concat(...TS.mp.map(st=>st.q.map(r=>r[0]))))],x=mpStat(ids);   // an id in two sets counts once
     h+=`<div class="card tile" data-a="gomp"><b>Most Probable + Expected (${TS.mp.length} sets)</b><div class="mu sm">${x.d?x.d+' / '+ids.length+' done · '+pct(x.c,x.d)+'% right':'Not started'}</div></div>`}
   return h?`<div class="grid2 tiles">${h}</div>`:'';
 }
@@ -863,17 +863,17 @@ function mpview(){
     <div class="mu sm" style="margin-top:4px">${esc(st.cv)}</div>${mpBar(x,all.length)}
     <div class="mu sm" style="margin-top:6px">${x.d?pct(x.c,x.d)+'% right · '+x.w+' wrong (last answer)':'Not started'}</div></div>`;
   h+=`<div class="card"><h3>Learn mode</h3><div class="mu sm">Answer and explanation right after each tap. No timer.</div>
-    ${all.length>MPB?`<label>Part</label><div class="chips">${[[-1,'All '+all.length],[0,'Top 150 (Q1–150)'],[1,'Extra '+(all.length-MPB)+' (Q151–'+all.length+')']].map(([b,t])=>`<button class="chip ${MPF.b===b?'on':''}" data-a="mpb" data-b="${b}">${t}</button>`).join('')}</div>`:''}
+    ${all.length>MPB?`<label>Part</label><div class="chips">${[[-1,'All '+all.length]].concat(Array.from({length:Math.ceil(all.length/MPB)},(_,b)=>[b,'Q'+(b*MPB+1)+'–'+Math.min(all.length,(b+1)*MPB)])).map(([b,t])=>`<button class="chip ${MPF.b===b?'on':''}" data-a="mpb" data-b="${b}">${t}</button>`).join('')}</div>`:''}
     <label>Topic</label><div class="chips"><button class="chip ${MPF.t<0?'on':''}" data-a="mpt" data-t="-1">All ${all.length}</button>${tops.map(tc).join('')}</div>
     <div class="chips" style="margin-top:8px"><button class="chip ${MPF.w?'on':''}" data-a="mpw">${MPF.w?'✓ ':''}Show only wrong ${nw}</button></div>
     <button class="btn or ${ids.length?'':'dis'}" style="margin-top:12px" data-a="mplearn">${ic('play')} Learn ${ids.length} question${ids.length===1?'':'s'}</button></div>`;
   h+=`<div class="card" style="padding:4px 14px 8px"><h3 style="margin-top:10px">Test mode · 20 min each</h3>`+MPL.filter(t=>t.set===st.n).map((t,j,arr)=>{const s2=tStatus('p',t);
-    return (arr.length>4&&(j===0||arr[j-1].blk!==t.blk)?`<div class="mu sm" style="margin:12px 0 2px;font-weight:700;color:var(--pri)">${t.blk?'Extra 150 · Q'+(t.a+1)+'–'+arr[arr.length-1].b:'Top 150 · Q1–150'}</div>`:'')+`<div class="sess"><div class="t"><b>Q${t.a+1}–${t.b}</b> <span class="mu sm">(${t.q.length} Q · ${fm(t.m)} marks)</span><div class="sm ${s2.cls==='ok'?'':'mu'}" style="${s2.cls==='ok'?'color:var(--ok);font-weight:600':s2.cls==='or'?'color:var(--or);font-weight:600':''}">${esc(s2.txt)}</div></div><button class="btn ${s2.btn==='Resume'?'or':'ghost'} small" style="width:auto;padding:8px 16px;min-height:40px" data-a="topen" data-k="p" data-n="${t.n}">${s2.btn}</button></div>`}).join('')+'</div>';
+    return (arr.length>4&&(j===0||arr[j-1].blk!==t.blk)?`<div class="mu sm" style="margin:12px 0 2px;font-weight:700;color:var(--pri)">Q${t.blk*MPB+1}–${Math.max(...arr.filter(x=>x.blk===t.blk).map(x=>x.b))}</div>`:'')+`<div class="sess"><div class="t"><b>Q${t.a+1}–${t.b}</b> <span class="mu sm">(${t.q.length} Q · ${fm(t.m)} marks)</span><div class="sm ${s2.cls==='ok'?'':'mu'}" style="${s2.cls==='ok'?'color:var(--ok);font-weight:600':s2.cls==='or'?'color:var(--or);font-weight:600':''}">${esc(s2.txt)}</div></div><button class="btn ${s2.btn==='Resume'?'or':'ghost'} small" style="width:auto;padding:8px 16px;min-height:40px" data-a="topen" data-k="p" data-n="${t.n}">${s2.btn}</button></div>`}).join('')+'</div>';
   return h;
 }
 function mpLearn(){
   const st=mpSet(MPS);if(!st)return;const ids=mpIds(st);if(!ids.length){toast('No questions match');return}
-  const key='mp:'+st.n+':'+MPF.t+':'+(MPF.w?1:0)+':'+MPF.b+':'+st.q.length,title=(st.n>4?'Set ':'MP ')+st.n+(MPF.b>=0?(MPF.b?' · Extra':' · Top 150'):'')+(MPF.t>=0?' · '+TOP[MPF.t]:'')+(MPF.w?' · wrong':'')+' · learn';
+  const key='mp:'+st.n+':'+MPF.t+':'+(MPF.w?1:0)+':'+MPF.b+':'+st.q.length,title=(st.n>4?'Set ':'MP ')+st.n+(MPF.b>=0?' · Q'+(MPF.b*MPB+1)+'–'+Math.min(st.q.length,(MPF.b+1)*MPB):'')+(MPF.t>=0?' · '+TOP[MPF.t]:'')+(MPF.w?' · wrong':'')+' · learn';
   const fresh=()=>startSession(ids,'practice',title,key),old=S.sessions[key];
   if(unfinished(old)&&!MPF.w)modal(`<b>You already started this</b><div class="mu sm" style="margin-top:6px">${esc(old.title)}: question ${old.i+1} of ${old.ids.length}.</div>`,[{t:'Start over',f:fresh},{t:'Resume',cls:'or',f:()=>openSession(key)}]);
   else fresh();
@@ -930,6 +930,10 @@ const A={
   scope(){go('practice')},
   due(d){let ids=shuffle(dueIds());if(!ids.length)return;const n=+d.n;if(n)ids=ids.slice(0,n);startSession(ids,'revision',n?'Revision ('+ids.length+')':'Revision','rev')},
   final(){const ids=finalSet();startSession(shuffle(ids),'final','Final revision','final')},
+  revstar(){const ids=starIds();if(!ids.length){toast('No starred questions yet');return}
+    const old=S.sessions.starred,fresh=()=>startSession(ids,'practice','★ Starred revision','starred');
+    if(unfinished(old)&&old.ids.length===ids.length)modal(`<b>Starred revision</b><div class="mu sm" style="margin-top:6px">You are at question ${old.i+1} of ${old.ids.length}.</div>`,[{t:'Start over',f:fresh},{t:'Resume',cls:'or',f:()=>openSession('starred')}]);
+    else fresh()},
   flt(d){const f=S.flt,k=d.k;
     if(['star','wrong','unseen','hy'].includes(k)){f[k]=!f[k];if(k==='wrong'&&f.wrong)f.unseen=false;if(k==='unseen'&&f.unseen)f.wrong=false}
     else{const v=+d.v,a=f[k],j=a.indexOf(v);if(j>=0)a.splice(j,1);else a.push(v)}
@@ -988,7 +992,7 @@ const A={
   tjump(d){closeModal();tMove(+d.n)},
   tres(d){if(!II)return;RV={k:II.k,n:II.n,a:+d.i};RF='all';go('tr')},
   tagain(){if(RV)tStart(RV.k,RV.n)},
-  tlistback(){if(RV&&RV.k==='p'){MPS=Math.floor(RV.n/10);go('mps')}else{if(RV&&RV.k==='m')OLDOPEN=true;go('mocks')}},
+  tlistback(){if(RV&&RV.k==='p'){MPS=(tdef('p',RV.n)||{set:1}).set;go('mps')}else{if(RV&&RV.k==='m')OLDOPEN=true;go('mocks')}},
   oldmocks(){OLDOPEN=!OLDOPEN;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},
   trev(){go('trv')},
   rfilt(d){RF=d.v;const y=$('#main').scrollTop;render();$('#main').scrollTop=y},

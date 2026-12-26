@@ -21,7 +21,7 @@ ASSETS = os.path.join(ROOT, 'overlay', 'android', 'app', 'src', 'main', 'assets'
 QDIR = os.path.join(ASSETS, 'questions')
 TDIR = os.path.join(ASSETS, 'tests')
 # order matters: the app stores the index of the set in data.js, never in saved progress
-SETS = ['core', 'filler', 'static', 'oliveboard', 'mock', 'doubtful', 'most_expected']
+SETS = ['core', 'filler', 'static', 'oliveboard', 'mock', 'doubtful', 'most_expected', 'final_strike']
 TOPIC_ORDER = ["Appointments", "Awards", "Summits/Events", "RBI/Banking", "Government Schemes", "Sports", "Economy", "Miscellaneous"]
 PERIODS = ['Static', 'Nov-Dec', 'Sep-Oct', 'Jun-Aug', 'Feb-May']
 SECTIONS = ['A', 'B']
@@ -31,7 +31,8 @@ SUPERSEDED = {
     'IBPS_Clerk_CA_MCQ_Bank_2026.json', 'IBPS_Clerk_Static_GK_MCQ_Bank.json', 'IBPS_Clerk_MCQ_Bank_v7.json',  # -> bank v10
     'IBPS_Clerk_MCQ_Bank_v8.json',
     'IBPS_Clerk_Mains_49_GA_Mocks.json', 'IBPS_Clerk_100_GA_Practice_Sets.json',                           # -> 30 mocks, Most Probable
-    'IBPS_Clerk_Most_Probable_4x150.json',                                                                # -> 4 x 300
+    'IBPS_Clerk_Most_Probable_4x150.json', 'IBPS_Clerk_Most_Probable_4x300.json',                          # -> ALL v3 (sets 1-7)
+    'IBPS_Clerk_Most_Expected_Extra_Set.json',
 }
 
 
@@ -144,7 +145,7 @@ def test_rows(name, tname, t, default_marks):
         sec = q.get('section')
         if sec is not None and sec not in SECTIONS:
             fail(f'{w}: section "{sec}" is not one of {SECTIONS}')
-        marks = q.get('marks', default_marks)
+        marks = q.get('marks') or default_marks
         if not isinstance(marks, (int, float)) or marks <= 0:
             fail(f'{w}: bad marks')
         per = q.get('period')
@@ -192,7 +193,8 @@ for path in sorted(glob.glob(os.path.join(TDIR, '*.json'))):
             n = s['set_no'] + 4 if extra else s['set_no']
             title = f'Most Expected Part {s["set_no"]}' if extra else (s.get('title') or f'Most Probable {n}')
             cover = s.get('covers') or ('From the coaching PDF "Most Expected CA MCQ" · NEW = not in your bank' if extra else '')
-            tests['mp'].append({'n': n, 't': title, 'cv': cover, 'm': s['total_marks'], 'q': qr, 'first': 1 if extra else 0})
+            # Sets 5+ (Most Expected, Final Strike) are listed before the month sets 1-4
+            tests['mp'].append({'n': n, 't': title, 'cv': cover, 'm': s['total_marks'], 'q': qr, 'first': 1 if (extra or n >= 5) else 0})
         print(f'{name}: {len(d["sets"])} Most Probable sets')
     else:
         fail(f'{name} has neither a "mocks" nor a "sets" list')

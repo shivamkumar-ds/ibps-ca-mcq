@@ -41,3 +41,10 @@ with `review_reason`, are a separate filter at the end of the month list, and ar
 - `tests/IBPS_Clerk_Most_Expected_Extra_Set.json` → Set 5 and Set 6 in Most Probable, listed first. Its 147 questions are
   not in the bank, so make_data.py adds them to the bank as month "Most Expected (Coaching)" (they work in Revise, search,
   stats). `in_app_bank: "no"` shows a NEW badge.
+
+## Most Probable ALL v3 (26 Dec)
+`tests/IBPS_Clerk_Most_Probable_ALL_v3.json` (sets 1–7) replaces the 4 x 300 file and the Most Expected file. Sets 5, 6, 7 are
+listed first. Progress is per question id, so a question that is in several sets (or a month) counts everywhere.
+Final Strike's 655 new questions (FS-…) join the bank as month "Final Strike (Vivek Sir)". Tests inside a set: 40 Q each inside
+every block of 150; sets with more than 9 tests number the 10th onwards set*1000+k (7010…7023).
+The final set button is gone; Home and Revise show "Revise N due" and "★ Starred (n)".
